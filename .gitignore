@@ -1,0 +1,10 @@
+# Entorno virtual de Python
+.venv/
+
+# Caché de Python
+__pycache__/
+*.pyc
+
+# Modelos entrenados y vídeos (pesados; los modelos finales pequeños se añaden a mano)
+models/*.pt
+videos/
