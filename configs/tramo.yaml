@@ -1,13 +1,39 @@
 # Tramo del circuito en el que se entrena y se evalúa el agente.
 # Circuito generado por CarRacing-v3 (Gymnasium) con la semilla indicada.
-# Figura del tramo: results/circuitos/CIRCUITO ELEGIDO.png
 #
 # Curvas dentro del tramo (según scripts/ver_circuitos.py):
 #   C5: casillas 115-130,  95 grados, izquierda
 #   C6: casillas 131-141,  87 grados, derecha    (C5 + C6 forman una "S")
 #   C7: casillas 144-156, 173 grados, izquierda  (horquilla)
+#   C8: casillas 178-184, 118 grados, derecha
+#   C9: casillas 185-199, 108 grados, izquierda  (C8 + C9 forman otra "S")
+#
+# Figura del tramo:  python scripts/ver_circuitos.py --seed 1002 --inicio 105 --meta 207 --guardar
 
 circuito:
   semilla: 1002   # semilla de CarRacing-v3 que genera el circuito (275 casillas)
-  inicio: 107     # casilla K donde aparece el coche, parado
-  meta: 162       # casilla M de meta, tras la tercera curva (tramo de 56 casillas)
+  inicio: 105     # casilla K donde aparece el coche, parado (10 casillas de recta antes de C5)
+  meta: 207       # casilla M de meta, 8 casillas después de C9 (tramo de 103 casillas)
+
+# Nuestra función de recompensa (se aplica en cada FRAME; un paso del agente suma sus frames).
+recompensa:
+  por_frame: -0.1             # penalización por tiempo
+  por_casilla_nueva: 10.0     # cada casilla del tramo, solo la primera vez que se pisa
+  por_frame_fuera: -2.0       # cada frame con las 4 ruedas fuera de la pista
+  por_salida: -100.0          # al agotar el tiempo máximo fuera de la pista (o salir del mapa)
+  por_meta: 300.0             # al llegar a la meta habiendo pisado el mínimo de casillas
+
+# Fin del episodio.
+episodio:
+  frames_fuera_max: 75        # 1,5 s seguidos fuera de la pista -> fin (opción mixta C).
+                              # Opción A del experimento: frames_fuera_max: 1 y por_frame_fuera: 0
+  porcentaje_meta: 0.90       # fracción mínima de casillas del tramo pisadas para que la meta cuente
+  max_pasos: 500              # truncamiento: pasos del agente (500 x 4 frames = 40 s). PROVISIONAL:
+                              # se ajustará con el tiempo que tarde el controlador manual (fase 2)
+
+# Lo que ve el agente.
+observacion:
+  frame_skip: 4               # frames que se repite cada acción (1 paso = 4 frames = 0,08 s)
+  tam_imagen: 84              # lado de la imagen en gris que recibe la red
+  frames_apilados: 4          # imágenes consecutivas apiladas (para que se vea el movimiento)
+  casillas_vista: 10          # casillas por delante para medir la curvatura (características)

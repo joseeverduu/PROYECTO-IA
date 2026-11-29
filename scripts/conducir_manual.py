@@ -148,3 +148,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+#python scripts\conducir_manual.py --inicio 105 --meta 207

@@ -176,4 +176,4 @@ def main():
 if __name__ == "__main__":
     main()
 
-## semilla 1002, desde 107 a 162, python scripts\ver_circuitos.py --seed 1002
+## semilla 1002, desde 105 a 207, python scripts\ver_circuitos.py --seed 1002
