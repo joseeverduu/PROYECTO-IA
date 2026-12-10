@@ -23,9 +23,10 @@ def comprobar(condicion: bool, mensaje: str) -> None:
         raise SystemExit("Alguna comprobación ha fallado.")
 
 
-def jugar(env, politica, max_pasos=10_000):
-    """Juega un episodio completo con una política (función obs -> acción)."""
-    obs, info = env.reset()
+def jugar(env, politica, max_pasos=10_000, seed=None, centrado=True):
+    """Juega un episodio completo con una política (función obs -> acción).
+    Por defecto con la salida centrada (sin variación), para que el resultado sea siempre el mismo."""
+    obs, info = env.reset(seed=seed, options={"centrado": centrado})
     pisadas_iniciales = info["casillas_pisadas"]
     retorno = 0.0
     for _ in range(max_pasos):
@@ -56,15 +57,37 @@ def pruebas() -> None:
     print("1) Reinicio")
     env_c = crear_entorno(CONFIG, observacion="caracteristicas")
     env_i = crear_entorno(CONFIG, observacion="imagen")
-    obs_c, info = env_c.reset()
-    obs_i, _ = env_i.reset()
+    centrado = {"centrado": True}
+    obs_c, info = env_c.reset(options=centrado)
+    obs_i, _ = env_i.reset(options=centrado)
     comprobar(obs_i.shape == (4, 84, 84) and obs_i.dtype == np.uint8, f"imagen: {obs_i.shape} {obs_i.dtype}")
     comprobar(obs_c.shape == (4,) and obs_c.dtype == np.float32, f"características: {obs_c.shape} {obs_c.dtype}")
     comprobar(env_c.idx_cercana == c["inicio"], f"el coche aparece en la casilla de inicio ({env_c.idx_cercana})")
     comprobar(info["velocidad"] == 0.0, "el coche empieza parado")
-    comprobar(abs(obs_c[0]) < 0.1, f"y centrado en la pista (lateral = {obs_c[0]:.3f})")
-    obs_c2, _ = env_c.reset()
-    comprobar(np.array_equal(obs_c, obs_c2), "dos reinicios dan exactamente el mismo estado")
+    # (el rumbo no da 0 exacto: la dirección de la pista se mide hacia el centro de la casilla
+    #  siguiente y difiere ~2-3 grados del ángulo con el que CarRacing orienta la casilla)
+    comprobar(abs(obs_c[0]) < 0.1 and abs(obs_c[1]) < 0.06,
+              f"con 'centrado': en el centro y recto (lateral = {obs_c[0]:.3f}, rumbo = {obs_c[1]:.3f})")
+    obs_c2, _ = env_c.reset(options=centrado)
+    comprobar(np.array_equal(obs_c, obs_c2), "dos reinicios centrados dan exactamente el mismo estado")
+
+    print("\n1b) Variación de la salida")
+    s = CONFIG["salida"]
+    a, _ = env_c.reset(seed=7)
+    b, _ = env_c.reset(seed=7)
+    otra, _ = env_c.reset(seed=8)
+    comprobar(np.array_equal(a, b), "misma semilla -> misma salida")
+    comprobar(not np.array_equal(a, otra), "otra semilla -> otra salida")
+    env_c.reset(seed=0)
+    salidas = np.array([env_c.reset()[0] for _ in range(300)])   # sin semilla: sigue la secuencia
+    # giro medido respecto al de la salida centrada (que ya trae esos ~2,5 grados de diferencia)
+    lat, rum = np.abs(salidas[:, 0]), np.degrees(np.abs(salidas[:, 1] - obs_c[1]))
+    comprobar(lat.max() <= s["lateral_max"] + 0.02 and lat.max() > 0.8 * s["lateral_max"],
+              f"lateral entre -{s['lateral_max']} y +{s['lateral_max']} (máximo visto {lat.max():.3f})")
+    comprobar(rum.max() <= s["giro_max_grados"] + 0.2 and rum.max() > 0.8 * s["giro_max_grados"],
+              f"giro entre -{s['giro_max_grados']} y +{s['giro_max_grados']} grados (máximo visto {rum.max():.2f})")
+    comprobar(len(np.unique(salidas[:, 0])) == len(salidas), "300 reinicios seguidos: 300 salidas distintas")
+    comprobar(np.all(salidas[:, 2] == 0.0), "siempre parado")
 
     print("\n2) Solo gas: se sale en la primera curva")
     retorno, info, ini, term, trunc = jugar(env_c, lambda o: GAS)
@@ -88,12 +111,19 @@ def pruebas() -> None:
               f"con {info['casillas_pisadas']}/{info['casillas_tramo']} casillas pisadas (mínimo {env_c.minimo_meta})")
     comprobar(np.isclose(retorno, retorno_esperado(info, ini)),
               f"retorno {retorno:.1f} = recalculado {retorno_esperado(info, ini):.1f} (incluye +300 de meta)")
+    metas = []
+    for semilla in range(20):
+        retorno, info, *_ = jugar(env_c, controlador.elegir_accion, seed=semilla, centrado=False)
+        metas.append(info["llega_meta"])
+    # (no es perfecto: es un controlador de reglas fijas; aquí solo se comprueba que el tramo se puede
+    #  completar desde salidas variadas)
+    comprobar(np.mean(metas) >= 0.8, f"desde 20 salidas variadas llega a la meta en {sum(metas)}/20")
 
     print("\n5) Optimización del dibujo: no cambia nada")
     env_normal = crear_entorno(CONFIG, observacion="imagen", optimizar_render=False)
     acciones = [GAS] * 25 + [IZQUIERDA] * 5 + [GAS] * 10 + [NADA] * 5
-    obs_a, _ = env_i.reset()
-    obs_b, _ = env_normal.reset()
+    obs_a, _ = env_i.reset(seed=3)
+    obs_b, _ = env_normal.reset(seed=3)
     iguales = np.array_equal(obs_a, obs_b)
     for a in acciones:
         obs_a, ra, *_ = env_i.step(a)

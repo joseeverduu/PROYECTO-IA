@@ -1,0 +1,31 @@
+# Q-learning tabular sobre el vector de características discretizado.
+# El tramo, la recompensa y la evaluación final están en configs/tramo.yaml.
+
+semilla: 0                    # semilla del entrenamiento (salidas del coche y exploración)
+episodios: 3000               # episodios de entrenamiento
+
+hiperparametros:
+  alpha: 0.1                  # tasa de aprendizaje
+  gamma: 0.99                 # factor de descuento
+  epsilon_max: 1.0            # exploración al principio
+  epsilon_min: 0.05           # exploración mínima
+  epsilon_porcentaje: 0.5     # fracción de los episodios en la que epsilon llega a epsilon_min
+  epsilon_tipo: lineal        # lineal o geometrica
+
+# Cada característica se corta en 'intervalos' trozos. Los cortes se reparten por igual dentro de su
+# rango; lo que queda fuera del rango cae en el primer o en el último intervalo.
+# Con un número impar, las características simétricas tienen un intervalo central (p. ej. "centrado").
+discretizacion:
+  intervalos: 7               # por característica -> 7^4 = 2401 estados x 5 acciones
+  rangos:
+    lateral: [-1.0, 1.0]      # semianchos de pista (±1 = borde)
+    error_rumbo: [-0.5, 0.5]  # rad (~±29 grados)
+    velocidad: [10.0, 60.0]
+    curvatura: [-1.5, 1.5]    # rad de giro en las próximas casillas
+
+# Test en línea durante el entrenamiento (solo para las curvas de aprendizaje).
+# Usa sus propias semillas, distintas de las del test final (configs/tramo.yaml).
+test_en_linea:
+  test_cada: 100              # cada cuántos episodios de entrenamiento
+  episodios_test: 10
+  semilla_test: 20000

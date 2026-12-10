@@ -5,6 +5,8 @@ define encima NUESTRO problema:
 
   * Tramo: el coche aparece, parado, en la casilla K (inicio) del circuito de una semilla fija y
     la meta es la casilla M. Todo se lee de configs/tramo.yaml.
+  * Salida variable: en cada episodio el coche aparece algo desplazado y girado al azar (según la
+    semilla del reset), para que el test voraz no repita siempre el mismo recorrido.
   * Recompensa propia (por frame): -0.1 por tiempo, +10 por casilla nueva del tramo, -2 por frame
     con las 4 ruedas fuera de la pista, -100 y fin tras 1,5 s seguidos fuera (o al salir del mapa)
     y +300 al llegar a la meta habiendo pisado al menos el 90 % de las casillas del tramo.
@@ -76,7 +78,7 @@ class TramoWrapper(gym.Wrapper):
         self.r_meta = r["por_meta"]
         # --- fin de episodio
         e = config["episodio"]
-        self.frames_fuera_max = e["frames_fuera_max"]
+        self.frames_fuera_max = e["frames_fuera_max"] # 1,5 s seguidos fuera de la pista -> fin (opción mixta C).
         self.minimo_meta = int(np.ceil(e["porcentaje_meta"] * self.n_tramo))
         self.max_pasos = e["max_pasos"]
         # --- observación
@@ -85,6 +87,11 @@ class TramoWrapper(gym.Wrapper):
         self.tam_imagen = o["tam_imagen"]
         self.frames_apilados = o["frames_apilados"]
         self.casillas_vista = o["casillas_vista"]
+        # --- variación de la salida (si no está en el YAML, el coche sale siempre centrado)
+        s = config.get("salida", {})
+        self.lateral_max = s.get("lateral_max", 0.0)
+        self.giro_max = np.radians(s.get("giro_max_grados", 0.0))
+        self.rng_salida = np.random.default_rng()
 
         if observacion == "imagen":
             self.observation_space = spaces.Box(0, 255, (self.frames_apilados, self.tam_imagen,
@@ -114,15 +121,27 @@ class TramoWrapper(gym.Wrapper):
     def reset(self, *, seed: int | None = None, options: dict | None = None):
         """Nuevo episodio: siempre el mismo circuito, con el coche parado en la casilla de inicio.
 
-        'seed' NO cambia el circuito (es fijo); solo siembra el muestreo aleatorio de acciones.
+        'seed' NO cambia el circuito (es fijo). Siembra la variación de la salida (desplazamiento
+        lateral y giro al azar, ver 'salida' en el YAML) y el muestreo aleatorio de acciones.
+        Como en Gymnasium: reset(seed=s) reinicia el generador y los reset() siguientes sin semilla
+        continúan su secuencia (cada episodio sale distinto, pero todo es reproducible).
+        options={"centrado": True}: salida exactamente en el centro y recta (sin variación).
         """
         if seed is not None:
             self.action_space.seed(seed)
+            self.rng_salida = np.random.default_rng(seed)
         self.env.reset(seed=self.semilla)
 
         # Coche a la casilla de inicio (en lugar de la salida estándar del circuito)
+        _, angulo, x, y = self.base.track[self.inicio]
+        desplazamiento = self.rng_salida.uniform(-1, 1) * self.lateral_max * TRACK_WIDTH
+        giro = self.rng_salida.uniform(-1, 1) * self.giro_max
+        if options and options.get("centrado"):
+            desplazamiento, giro = 0.0, 0.0
+        # (cos(angulo), sin(angulo)) es la dirección perpendicular a la pista en esa casilla
         self.base.car.destroy()
-        self.base.car = Car(self.base.world, *self.base.track[self.inicio][1:4])
+        self.base.car = Car(self.base.world, angulo + giro,
+                            x + desplazamiento * np.cos(angulo), y + desplazamiento * np.sin(angulo))
         self.base.t = 1.0      # salta la animación de zoom del primer segundo (solo afecta al dibujo)
 
         self.casillas_tramo = [self.base.road[i] for i in range(self.inicio, self.meta + 1)]
@@ -178,7 +197,7 @@ class TramoWrapper(gym.Wrapper):
             self.frames_fuera += 1
             self.frames_fuera_total += 1
             r += self.r_fuera
-            if self.frames_fuera >= self.frames_fuera_max:
+            if self.frames_fuera >= self.frames_fuera_max: ## 1,5 s seguidos fuera de la pista -> fin (opción mixta C).
                 return r + self.r_salida, True, "fuera_pista"
         else:
             self.frames_fuera = 0                               # el contador es de frames SEGUIDOS

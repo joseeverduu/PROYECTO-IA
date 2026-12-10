@@ -28,8 +28,20 @@ episodio:
   frames_fuera_max: 75        # 1,5 s seguidos fuera de la pista -> fin (opción mixta C).
                               # Opción A del experimento: frames_fuera_max: 1 y por_frame_fuera: 0
   porcentaje_meta: 0.90       # fracción mínima de casillas del tramo pisadas para que la meta cuente
-  max_pasos: 500              # truncamiento: pasos del agente (500 x 4 frames = 40 s). PROVISIONAL:
-                              # se ajustará con el tiempo que tarde el controlador manual (fase 2)
+  max_pasos: 500              # truncamiento: pasos del agente (500 x 4 frames = 40 s), ~3 veces
+                              # los 13 s que tarda el controlador heurístico
+
+# Variación de la salida: el coche aparece en la casilla de inicio, pero desplazado y girado un poco
+# al azar (sacado de la semilla del reset). Sin ella el entorno es determinista y un agente voraz
+# haría siempre el mismo recorrido: el test no mediría la robustez.
+salida:
+  lateral_max: 0.3            # desplazamiento lateral máximo, en semianchos de pista (1 = el borde)
+  giro_max_grados: 6.0        # giro máximo del coche respecto a la dirección de la pista
+
+# Evaluación (test voraz), común a todos los agentes.
+evaluacion:
+  episodios: 100
+  semilla_inicial: 10000      # semillas de test: 10000, 10001, ... (distintas de las de entrenamiento)
 
 # Lo que ve el agente.
 observacion:
