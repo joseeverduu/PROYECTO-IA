@@ -1,0 +1,55 @@
+qlearning:
+  semilla: 0
+  episodios: 20000
+  hiperparametros:
+    alpha: 0.1
+    gamma: 0.99
+    epsilon_max: 1.0
+    epsilon_min: 0.05
+    epsilon_porcentaje: 0.25
+    epsilon_tipo: lineal
+  discretizacion:
+    intervalos: 7
+    rangos:
+      lateral:
+      - -1.0
+      - 1.0
+      error_rumbo:
+      - -0.5
+      - 0.5
+      velocidad:
+      - 10.0
+      - 60.0
+      curvatura:
+      - -1.5
+      - 1.5
+  test_en_linea:
+    test_cada: 100
+    episodios_test: 10
+    semilla_test: 20000
+tramo:
+  circuito:
+    semilla: 1002
+    inicio: 105
+    meta: 207
+  recompensa:
+    por_frame: -0.1
+    por_casilla_nueva: 10.0
+    por_frame_fuera: -2.0
+    por_salida: -100.0
+    por_meta: 300.0
+  episodio:
+    frames_fuera_max: 75
+    porcentaje_meta: 0.9
+    max_pasos: 500
+  salida:
+    lateral_max: 0.3
+    giro_max_grados: 6.0
+  evaluacion:
+    episodios: 100
+    semilla_inicial: 10000
+  observacion:
+    frame_skip: 4
+    tam_imagen: 84
+    frames_apilados: 4
+    casillas_vista: 10

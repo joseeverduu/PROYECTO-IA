@@ -5,6 +5,7 @@ Guarda en results/qlearning/<nombre>/:
     config.yaml     la configuración exacta usada (para poder testear y reproducir)
     historial.csv   una fila por episodio: retorno, epsilon, meta, ... y el test en línea
     curvas.png      curvas de aprendizaje
+    coste.json      minutos, pasos y estados visitados
 
 Uso:  python scripts/qlearning_train.py                      (configs/qlearning.yaml, semilla del YAML)
       python scripts/qlearning_train.py --seed 1 --mostrar   (otra semilla y enseñar la figura)
@@ -28,22 +29,26 @@ from src.agents.qlearning_discreto import QLearningD  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
 
 
-def entrenar(config_q: dict, config_tramo: dict, carpeta: str, mostrar: bool = False) -> pd.DataFrame:
+def entrenar(config_q: dict, config_tramo: dict, carpeta: str, mostrar: bool = False,
+             barra: bool = True) -> pd.DataFrame:
     """Entrena con config_q y guarda modelo, configuración, historial y curvas en 'carpeta'."""
     os.makedirs(carpeta, exist_ok=True)
     env = crear_entorno(config_tramo, observacion="caracteristicas")
     agente = QLearningD(env, config_q, seed=config_q["semilla"])
 
     t0 = time.perf_counter()
-    historial = pd.DataFrame(agente.train(config_q["episodios"]))
+    historial = pd.DataFrame(agente.train(config_q["episodios"], barra=barra))
     minutos = (time.perf_counter() - t0) / 60
 
     agente.save_model(os.path.join(carpeta, "modelo.npz"))
     with open(os.path.join(carpeta, "config.yaml"), "w", encoding="utf-8") as f:
         yaml.safe_dump({"qlearning": config_q, "tramo": config_tramo}, f, allow_unicode=True, sort_keys=False)
     historial.to_csv(os.path.join(carpeta, "historial.csv"), index=False)
-
     visitados, total = agente.estados_visitados()
+    with open(os.path.join(carpeta, "coste.json"), "w", encoding="utf-8") as f:   # coste (métrica de la guía)
+        json.dump({"minutos": round(minutos, 2), "pasos": int(historial["pasos"].sum()),
+                   "episodios": len(historial), "estados_visitados": visitados, "estados_totales": total}, f, indent=2)
+
     ultimos = historial.tail(100)
     print(f"\nEntrenamiento: {len(historial)} episodios, {historial['pasos'].sum()} pasos, {minutos:.1f} min")
     print(f"Estados visitados: {visitados} de {total} ({visitados / total:.0%})")
@@ -103,6 +108,10 @@ def main() -> None:
     parser.add_argument("--tramo", default="configs/tramo.yaml")
     parser.add_argument("--seed", type=int, default=None, help="sustituye a la semilla del YAML")
     parser.add_argument("--episodios", type=int, default=None, help="sustituye a los episodios del YAML")
+    parser.add_argument("--alpha", type=float, default=None, help="sustituye a alpha del YAML")
+    parser.add_argument("--intervalos", type=int, default=None, help="sustituye a los intervalos por característica")
+    parser.add_argument("--epsilon-porcentaje", type=float, default=None,
+                        help="fracción de los episodios en la que epsilon llega al mínimo (sustituye al YAML)")
     parser.add_argument("--nombre", default=None, help="carpeta dentro de results/qlearning (por defecto s<semilla>)")
     parser.add_argument("--mostrar", action="store_true", help="enseñar la figura al acabar")
     args = parser.parse_args()
@@ -112,6 +121,12 @@ def main() -> None:
         config_q["semilla"] = args.seed
     if args.episodios is not None:
         config_q["episodios"] = args.episodios
+    if args.alpha is not None:
+        config_q["hiperparametros"]["alpha"] = args.alpha
+    if args.intervalos is not None:
+        config_q["discretizacion"]["intervalos"] = args.intervalos
+    if args.epsilon_porcentaje is not None:
+        config_q["hiperparametros"]["epsilon_porcentaje"] = args.epsilon_porcentaje
     nombre = args.nombre or f"s{config_q['semilla']}"
     entrenar(config_q, cargar_config(args.tramo), os.path.join("results", "qlearning", nombre), args.mostrar)
 

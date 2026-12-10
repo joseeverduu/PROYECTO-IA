@@ -70,14 +70,15 @@ class QLearningD:
         self.q[estado][accion] += self.alpha * (objetivo - self.q[estado][accion])
 
     # ------------------------------------------------------------------ entrenamiento
-    def train(self, total_episodes: int) -> list[dict]:
-        """Entrena y devuelve el historial: una fila por episodio (más el test en línea cada N)."""
+    def train(self, total_episodes: int, barra: bool = True) -> list[dict]:
+        """Entrena y devuelve el historial: una fila por episodio (más el test en línea cada N).
+        barra=False quita la barra de progreso (para lanzar muchos entrenamientos en paralelo)."""
         epsilon_greedy = EpsilonGreedy(self.epsilon_max, self.epsilon_min, total=total_episodes,
                                        percentage_target=self.epsilon_porcentaje,
                                        tipo=self.epsilon_tipo, seed=self.seed)
         historial = []
         test = {"test_retorno": np.nan, "test_exito": np.nan}
-        pbar = tqdm(range(total_episodes), desc="Q-learning train")
+        pbar = tqdm(range(total_episodes), desc="Q-learning train", disable=not barra)
         for episodio in pbar:
             # Semilla propia por episodio: salidas distintas, reproducibles y nunca las de test
             obs, info = self.env.reset(seed=1_000_000 * (self.seed + 1) + episodio)

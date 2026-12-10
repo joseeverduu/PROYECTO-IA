@@ -2,14 +2,15 @@
 # El tramo, la recompensa y la evaluación final están en configs/tramo.yaml.
 
 semilla: 0                    # semilla del entrenamiento (salidas del coche y exploración)
-episodios: 3000               # episodios de entrenamiento
+episodios: 15000              # presupuesto fijado con los pilotos de 3.000, 10.000 y 20.000 episodios:
+                              # el éxito medio sube hasta ~15.000 y después solo oscila (meseta)
 
 hiperparametros:
   alpha: 0.1                  # tasa de aprendizaje
   gamma: 0.99                 # factor de descuento
   epsilon_max: 1.0            # exploración al principio
   epsilon_min: 0.05           # exploración mínima
-  epsilon_porcentaje: 0.5     # fracción de los episodios en la que epsilon llega a epsilon_min
+  epsilon_porcentaje: 0.333333  # epsilon llega al mínimo en el episodio 5.000 de 15.000 (igual que en los pilotos)
   epsilon_tipo: lineal        # lineal o geometrica
 
 # Cada característica se corta en 'intervalos' trozos. Los cortes se reparten por igual dentro de su
@@ -29,3 +30,9 @@ test_en_linea:
   test_cada: 100              # cada cuántos episodios de entrenamiento
   episodios_test: 10
   semilla_test: 20000
+
+# Métricas a partir del test en línea (fijadas ANTES del barrido)
+metricas:
+  umbral_exito: 0.5           # eficiencia: primer episodio en que el éxito llega al 50 %...
+  ventana_umbral: 5           # ...en la media de los últimos 5 tests en línea (50 episodios)
+  fraccion_final: 0.2         # nota del barrido: éxito medio del test en línea en el último 20 %
