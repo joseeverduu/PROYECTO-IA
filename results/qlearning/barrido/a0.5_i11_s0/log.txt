@@ -1,0 +1,5 @@
+
+Entrenamiento: 15000 episodios, 5205126 pasos, 62.3 min
+Estados visitados: 5029 de 14641 (34%)
+Últimos 100 episodios de entrenamiento: retorno -45.8, meta 0%
+Guardado en results\qlearning\barrido\a0.5_i11_s0/

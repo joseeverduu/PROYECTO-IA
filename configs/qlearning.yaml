@@ -6,7 +6,7 @@ episodios: 15000              # presupuesto fijado con los pilotos de 3.000, 10.
                               # el éxito medio sube hasta ~15.000 y después solo oscila (meseta)
 
 hiperparametros:
-  alpha: 0.1                  # tasa de aprendizaje
+  alpha: 0.05                 # tasa de aprendizaje (elegida con el barrido 5x5x3 semillas: results/qlearning/barrido)
   gamma: 0.99                 # factor de descuento
   epsilon_max: 1.0            # exploración al principio
   epsilon_min: 0.05           # exploración mínima
@@ -17,7 +17,7 @@ hiperparametros:
 # rango; lo que queda fuera del rango cae en el primer o en el último intervalo.
 # Con un número impar, las características simétricas tienen un intervalo central (p. ej. "centrado").
 discretizacion:
-  intervalos: 7               # por característica -> 7^4 = 2401 estados x 5 acciones
+  intervalos: 5               # por característica -> 5^4 = 625 estados x 5 acciones (elegido con el barrido)
   rangos:
     lateral: [-1.0, 1.0]      # semianchos de pista (±1 = borde)
     error_rumbo: [-0.5, 0.5]  # rad (~±29 grados)

@@ -8,6 +8,8 @@
   "casillas_media": 14.44,
   "salidas_pista_media": 1.04,
   "velocidad_media": 4.295338263185931,
+  "cambios_volante_por_s": 2.4385731139848845,
+  "lateral_rectas": 0.33090407569892705,
   "motivos_fin": {
     "fuera_pista": 100
   }
