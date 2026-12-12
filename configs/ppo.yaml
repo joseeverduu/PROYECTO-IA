@@ -1,0 +1,37 @@
+# PPO con imagen: la misma CNN y las mismas 4 imágenes 84x84 que DQN, con dos cabezas (política y valor).
+# Hiperparámetros: los publicados para PPO en Atari (Schulman et al., 2017, tabla 5), que usan la misma
+# entrada; no se barren (declarado). El tramo, la recompensa y la evaluación están en configs/tramo.yaml.
+
+observacion: imagen
+resultados: results/ppo
+dispositivo: cuda
+hilos_cpu: 1
+semilla: 0
+pasos: 2000000                  # presupuesto PROVISIONAL: lo fija el piloto
+
+hiperparametros:
+  n_entornos: 8                 # entornos jugando a la vez (un proceso cada uno)
+  pasos_por_entorno: 128        # pasos de cada entorno por tanda -> 8 x 128 = 1024 pasos por tanda
+  epocas: 4                     # pasadas sobre cada tanda
+  tamano_lote: 256              # minilote (4 minilotes por época)
+  lr: 0.00025                   # tasa de aprendizaje de Adam
+  recocido: true                # lr y clip bajan linealmente hasta 0 al final del entrenamiento
+  gamma: 0.99                   # igual que Q-learning y DQN
+  lambda_gae: 0.95              # GAE: mezcla entre ventaja de 1 paso (0) y retorno completo (1)
+  clip: 0.1                     # la nueva política no puede alejarse más de un 10 % de la que jugó
+  coef_entropia: 0.01           # premio por mantener la política aleatoria (explorar)
+  coef_valor: 0.5               # peso de la pérdida del valor V(s)
+  max_norma_gradiente: 0.5      # recorte del gradiente
+
+red:
+  tipo: cnn
+
+test_en_linea:
+  test_cada_pasos: 25000
+  episodios_test: 10
+  semilla_test: 20000
+
+metricas:
+  umbral_exito: 0.5
+  ventana_umbral: 5
+  fraccion_final: 0.2
