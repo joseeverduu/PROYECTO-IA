@@ -1,0 +1,48 @@
+# DQN-MLP: DQN con una red multicapa sobre el MISMO vector de 4 características que Q-learning,
+# pero continuo (sin discretizar). Es el peldaño de control entre Q-learning y el DQN con imagen.
+# El tramo, la recompensa y la evaluación final están en configs/tramo.yaml.
+
+observacion: caracteristicas
+resultados: results/dqn_mlp     # carpeta base de resultados (con --double: results/double_dqn_mlp)
+dispositivo: cpu                # red pequeña: en CPU va igual o más rápido que en GPU (y deja la GPU libre)
+hilos_cpu: 1                    # 1 hilo por entrenamiento: así se pueden lanzar varios en paralelo
+semilla: 0
+pasos: 1250000                  # fijado con el piloto (2 semillas x 2M, con recorte): éxito medio del test en línea
+                                # 74 % en 1,00-1,25M, 70 % en 1,25-1,50M y 67 % en 1,5-2,0M: más pasos no mejoran
+
+hiperparametros:
+  lr: 0.0005                    # tasa de aprendizaje de Adam (se barre)
+  objetivo_cada: 1000           # pasos entre copias online -> objetivo (se barre)
+  gamma: 0.99                   # igual que Q-learning
+  buffer: 100000                # transiciones guardadas en el replay buffer
+  tamano_lote: 64
+  aprender_desde: 10000         # pasos al azar para llenar el buffer antes de la primera actualización
+  entrenar_cada: 4              # una actualización de la red cada 4 pasos
+  max_norma_gradiente: 10       # recorte del gradiente (estabilidad)
+  double: false                 # true = Double DQN
+  epsilon_max: 1.0
+  epsilon_min: 0.05
+  epsilon_porcentaje: 0.533333  # epsilon llega al mínimo en el paso 667.000, igual que en el piloto de 2M
+  epsilon_tipo: lineal
+
+red:
+  tipo: mlp
+  ocultas: [128, 128]           # dos capas ocultas de 128 neuronas
+  # escala típica de cada característica (lateral, error_rumbo, velocidad, curvatura): se divide
+  # la entrada por ella para que todas queden en torno a ±1
+  escala: [1.0, 0.5, 30.0, 1.5]
+  # tras escalar, cada entrada se recorta a ±2 (lateral ±2 semianchos, rumbo ±1 rad, velocidad 60,
+  # curvatura ±3 rad). Fuera de la pista el lateral llega a ~15: sin recorte los Q divergían (ver redes.py)
+  limite: 2.0
+
+# Test en línea durante el entrenamiento (mismas semillas de validación que Q-learning)
+test_en_linea:
+  test_cada_pasos: 10000
+  episodios_test: 10
+  semilla_test: 20000
+
+# Métricas a partir del test en línea (las mismas reglas que en Q-learning)
+metricas:
+  umbral_exito: 0.5
+  ventana_umbral: 5
+  fraccion_final: 0.2
