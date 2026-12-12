@@ -1,0 +1,4 @@
+
+Entrenamiento: 4744 episodios, 1250454 pasos, 38.9 min (cpu)
+Últimos 100 episodios de entrenamiento: retorno 78.3, meta 0%
+Guardado en results\dqn_mlp\barrido\lr5e-05_c1000_s2/

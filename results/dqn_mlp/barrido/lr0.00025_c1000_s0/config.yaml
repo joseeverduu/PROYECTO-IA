@@ -1,0 +1,66 @@
+dqn:
+  observacion: caracteristicas
+  resultados: results/dqn_mlp
+  dispositivo: cpu
+  hilos_cpu: 1
+  semilla: 0
+  pasos: 1250000
+  hiperparametros:
+    lr: 0.00025
+    objetivo_cada: 1000
+    gamma: 0.99
+    buffer: 100000
+    tamano_lote: 64
+    aprender_desde: 10000
+    entrenar_cada: 4
+    max_norma_gradiente: 10
+    double: false
+    epsilon_max: 1.0
+    epsilon_min: 0.05
+    epsilon_porcentaje: 0.533333
+    epsilon_tipo: lineal
+  red:
+    tipo: mlp
+    ocultas:
+    - 128
+    - 128
+    escala:
+    - 1.0
+    - 0.5
+    - 30.0
+    - 1.5
+    limite: 2.0
+  test_en_linea:
+    test_cada_pasos: 10000
+    episodios_test: 10
+    semilla_test: 20000
+  metricas:
+    umbral_exito: 0.5
+    ventana_umbral: 5
+    fraccion_final: 0.2
+tramo:
+  circuito:
+    semilla: 1002
+    inicio: 105
+    meta: 207
+  recompensa:
+    por_frame: -0.1
+    por_casilla_nueva: 10.0
+    por_frame_fuera: -2.0
+    por_salida: -100.0
+    por_meta: 300.0
+  episodio:
+    frames_fuera_max: 75
+    porcentaje_meta: 0.9
+    max_pasos: 500
+  salida:
+    lateral_max: 0.3
+    giro_max_grados: 6.0
+  evaluacion:
+    episodios: 100
+    semilla_inicial: 10000
+  observacion:
+    frame_skip: 4
+    tam_imagen: 84
+    frames_apilados: 4
+    casillas_vista: 10
