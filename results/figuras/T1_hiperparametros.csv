@@ -1,0 +1,20 @@
+﻿Método,Hiperparámetro,Valor,Origen
+Q-learning,tasa de aprendizaje α,"0,05","barrido (5 × 5 valores, 3 semillas)"
+Q-learning,intervalos por característica,5,"barrido (5 × 5 valores, 3 semillas)"
+Q-learning,episodios,15.000,piloto
+DQN-MLP,lr,"0,0005",barrido (5 valores × 3 semillas)
+DQN-MLP,pasos entre copias de la red,1.000,barrido (5 valores × 3 semillas)
+DQN-MLP,tamaño del lote,64,"valor habitual, no barrido"
+DQN-MLP,pasos de entrenamiento,1.250.000,piloto
+DQN y Double DQN,lr,"0,0001",bibliografía (DQN en Atari) + comprobación
+DQN y Double DQN,pasos entre copias de la red,5.000,intermedio de los publicados + comprobación
+DQN y Double DQN,tamaño del lote,32,bibliografía (DQN en Atari)
+DQN y Double DQN,pasos de entrenamiento,1.000.000,piloto
+PPO,lr (baja hasta 0),"0,00025",bibliografía (PPO en Atari)
+PPO,clip (baja hasta 0),"0,1",bibliografía (PPO en Atari)
+PPO,entornos × pasos por tanda,8 × 128,bibliografía (PPO en Atari)
+PPO,λ de GAE,"0,95",bibliografía (PPO en Atari)
+PPO,escala de la recompensa,1/100,prueba propia
+PPO,pasos de entrenamiento,1.000.000,piloto
+Todos,descuento γ,"0,99","valor habitual, no barrido"
+Todos menos PPO,ε inicial → final,"1 → 0,05","valor habitual, no barrido"
