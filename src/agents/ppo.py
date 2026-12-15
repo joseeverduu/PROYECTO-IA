@@ -10,6 +10,10 @@ Diferencias con DQN:
     vez (un proceso cada uno), aprende de esa tanda durante unas épocas y la tira (aprende "en política").
   * Ventaja con GAE (Schulman et al., 2016): cuánto mejor fue la acción que lo esperado por V(s).
   * Pérdida recortada: la nueva política no puede alejarse mucho de la que jugó (ratio en [1-clip, 1+clip]).
+  * Para aprender, la recompensa se divide entre 'escala_recompensa' (100). Nuestros retornos son de ~1000
+    (en Atari se recortan a +-1): sin escalar, la pérdida del valor es enorme, domina el gradiente común
+    (recortado a 0,5) y la política apenas aprende (comprobado: 0 % de éxito en 400k pasos sin escalar,
+    80-100 % escalando). Solo afecta al aprendizaje: retornos y métricas se miden en la escala original.
 Hiperparámetros por defecto: los de PPO en Atari (tabla 5 del artículo; también los de las
 implementaciones de referencia, p. ej. CleanRL / RL Zoo), que usan la misma CNN e imágenes 84x84x4.
 """
@@ -94,6 +98,7 @@ class PPO:
         self.coef_entropia = h["coef_entropia"]
         self.coef_valor = h["coef_valor"]
         self.max_norma_gradiente = h["max_norma_gradiente"]
+        self.escala_recompensa = h["escala_recompensa"]
         t = params["test_en_linea"]
         self.test_cada = t["test_cada_pasos"]
         self.episodios_test = t["episodios_test"]
@@ -151,7 +156,7 @@ class PPO:
                 b_val[t] = valor.cpu()
                 b_acc[t] = accion.cpu()
                 obs, recompensa, terminated, truncated, info = envs.step(accion.cpu().numpy())
-                recompensa = recompensa.astype(np.float32)
+                recompensa = recompensa.astype(np.float32) / self.escala_recompensa   # ver docstring
                 # Si se cortó por TIEMPO, el futuro existe: se suma gamma * V(estado final) (como en DQN)
                 cortados = truncated & ~terminated
                 if cortados.any():
@@ -213,11 +218,11 @@ class PPO:
                 historial[-1].update(test)
                 proximo_test += self.test_cada
             if historial:
-                historial[-1].setdefault("entropia", float(entropia))
+                historial[-1].setdefault("entropia", float(entropia.detach()))
             pbar.update(n * T)
             ultimos = historial[-20:]
             pbar.set_postfix(ret=f"{np.mean([f['retorno'] for f in ultimos]) if ultimos else np.nan:.0f}",
-                             ent=f"{float(entropia):.2f}", test=f"{test['test_retorno']:.0f}",
+                             ent=f"{float(entropia.detach()):.2f}", test=f"{test['test_retorno']:.0f}",
                              exito_test=f"{test['test_exito']:.0%}")
         pbar.close()
         envs.close()

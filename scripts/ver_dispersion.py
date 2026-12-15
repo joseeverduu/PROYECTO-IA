@@ -8,7 +8,7 @@ mide cuánto se diferencian los recorridos entre sí (desviación entre episodio
 Debajo dibuja el giro de la pista en cada casilla, para ver dónde están las curvas.
 Si las desviaciones siguen siendo > 0 en las curvas, cada salida da una entrada distinta en ellas.
 
-Guarda la figura en results/dispersion_salidas.png.
+Guarda la figura en results/salidas/dispersion_salidas.png.
 
 Uso:  python scripts/ver_dispersion.py                                   (solo el heurístico)
       python scripts/ver_dispersion.py --qlearning results/qlearning/s0_20k   (+ un Q-learning entrenado)
@@ -94,9 +94,9 @@ def main() -> None:
     axs[3].set_xlabel("casilla del tramo")
     fig.suptitle(f"Diferencias entre recorridos desde {args.episodios} salidas distintas (semillas de validación)")
     fig.tight_layout()
-    Path("results").mkdir(exist_ok=True)
-    fig.savefig("results/dispersion_salidas.png", dpi=120)
-    print("\nFigura guardada en results/dispersion_salidas.png")
+    Path("results/salidas").mkdir(parents=True, exist_ok=True)
+    fig.savefig("results/salidas/dispersion_salidas.png", dpi=120)
+    print("\nFigura guardada en results/salidas/dispersion_salidas.png")
     env.close()
 
 

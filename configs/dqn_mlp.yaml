@@ -15,7 +15,7 @@ hiperparametros:
   objetivo_cada: 1000           # pasos entre copias online -> objetivo (se barre)
   gamma: 0.99                   # igual que Q-learning
   buffer: 100000                # transiciones guardadas en el replay buffer
-  tamano_lote: 64
+  tamano_lote: 64                # valor habitual con estados pequeños (no se barre): cada muestra son pocos números
   aprender_desde: 10000         # pasos al azar para llenar el buffer antes de la primera actualización
   entrenar_cada: 4              # una actualización de la red cada 4 pasos
   max_norma_gradiente: 10       # recorte del gradiente (estabilidad)

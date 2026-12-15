@@ -1,0 +1,8 @@
+{
+  "minutos": 56.21,
+  "pasos": 1000432,
+  "episodios": 9618,
+  "dispositivo": "cuda",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "entornos_en_paralelo": 8
+}

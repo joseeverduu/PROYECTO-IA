@@ -7,14 +7,14 @@ resultados: results/dqn         # carpeta base de resultados (con --double: resu
 dispositivo: cuda               # la CNN va mucho más rápida en la GPU
 hilos_cpu: 1
 semilla: 0
-pasos: 1000000                  # presupuesto PROVISIONAL: lo fija el piloto (~2 h por millón de pasos)
+pasos: 1000000                  # fijado con el piloto (2 semillas): 98-100 % de éxito en 0,5-0,7M; ~3 h por millón con 2 en paralelo
 
 hiperparametros:
-  lr: 0.0001                    # tasa de aprendizaje de Adam (bibliografía: RL Zoo; no se barre por coste)
-  objetivo_cada: 5000           # pasos entre copias online -> objetivo (bibliografía; no se barre por coste)
+  lr: 0.0001                    # tasa de aprendizaje de Adam (bibliografía: RL Zoo). Comprobado con 0.00005 y 0.00025 (1 semilla): se mantiene
+  objetivo_cada: 5000           # pasos entre copias online -> objetivo (bibliografía). Comprobado con 1000 y 10000 (1 semilla): se mantiene
   gamma: 0.99
   buffer: 100000                # ~5,6 GB de RAM (imágenes uint8): cuidado al lanzar varios a la vez
-  tamano_lote: 32
+  tamano_lote: 32                # bibliografía (Mnih 2015 / RL Zoo), junto con lr y objetivo_cada
   aprender_desde: 10000
   entrenar_cada: 4
   max_norma_gradiente: 10

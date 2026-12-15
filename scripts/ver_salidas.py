@@ -5,7 +5,7 @@ dirección del coche al empezar con varias semillas:
     * la salida centrada (options={"centrado": True}), en negro;
     * las 10 salidas del test en línea / validación (20000-20009), en azul;
     * las primeras salidas del test final (10000-...), en naranja.
-Guarda la figura en results/salidas.png y escribe una tabla con el lateral y el giro de cada salida.
+Guarda la figura en results/salidas/salidas.png y escribe una tabla con el lateral y el giro de cada salida.
 
 Uso:  python scripts/ver_salidas.py                  (figura + tabla)
       python scripts/ver_salidas.py --ver            (además, abre la ventana del juego con cada salida)
@@ -87,9 +87,9 @@ def main() -> None:
     ax.set_xlim(centro[0] - 9, centro[0] + 5)
     ax.set_ylim(centro[1] - 7, centro[1] + 7)
     fig.tight_layout()
-    Path("results").mkdir(exist_ok=True)
-    fig.savefig("results/salidas.png", dpi=130)
-    print("\nFigura guardada en results/salidas.png")
+    Path("results/salidas").mkdir(parents=True, exist_ok=True)
+    fig.savefig("results/salidas/salidas.png", dpi=130)
+    print("\nFigura guardada en results/salidas/salidas.png")
     env.close()
 
     # ---------------------------------------------------------------- ventana del juego

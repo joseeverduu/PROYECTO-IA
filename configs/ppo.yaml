@@ -7,7 +7,7 @@ resultados: results/ppo
 dispositivo: cuda
 hilos_cpu: 1
 semilla: 0
-pasos: 2000000                  # presupuesto PROVISIONAL: lo fija el piloto
+pasos: 1000000                  # piloto de 2M: 98 % de éxito a 127k y meseta desde 250k -> 1M (4x margen, igual que DQN)
 
 hiperparametros:
   n_entornos: 8                 # entornos jugando a la vez (un proceso cada uno)
@@ -22,6 +22,9 @@ hiperparametros:
   coef_entropia: 0.01           # premio por mantener la política aleatoria (explorar)
   coef_valor: 0.5               # peso de la pérdida del valor V(s)
   max_norma_gradiente: 0.5      # recorte del gradiente
+  escala_recompensa: 100        # la recompensa se divide entre 100 SOLO para aprender (retornos de ~1000; en Atari
+                                # se recortan a +-1). Sin ella la pérdida del valor domina y la política no aprende:
+                                # prueba con características, 400k pasos: 0 % de éxito sin escalar, 80-100 % con 100
 
 red:
   tipo: cnn
