@@ -16,13 +16,14 @@ results/metodos/qlearning/barrido/combinaciones/*/curvas.png
 intermedios/
 
 # Modelos con imagen (6,8 MB cada uno): solo se suben los que hacen falta para
-# repetir la generalización (PPO s0-s2) y ver conducir a un agente de cada método (s2). El resto se
+# repetir la generalización de PPO (s0-s2), dibujar el recorrido F9 (DQN best s4 y PPO s3) y ver conducir a los
+# modelos finales de DQN y Double DQN (s2). El resto se
 # regenera entrenando; los resultados en crudo (CSV y JSON) de TODAS las ejecuciones sí están.
 results/metodos/dqn/**/modelo.pt
 results/metodos/double_dqn/**/modelo.pt
 results/metodos/ppo/**/modelo.pt
 !results/metodos/dqn/final/s2/modelo.pt
 results/metodos/dqn/**/modelo_mejor.pt
-!results/metodos/dqn/best/s2/modelo_mejor.pt
+!results/metodos/dqn/best/s4/modelo_mejor.pt
 !results/metodos/double_dqn/final/s2/modelo.pt
-!results/metodos/ppo/final/s[0-2]/modelo.pt
+!results/metodos/ppo/final/s[0-3]/modelo.pt
