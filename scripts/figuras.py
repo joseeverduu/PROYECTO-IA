@@ -1,23 +1,35 @@
 """Genera TODAS las figuras y tablas de la memoria a partir de los resultados ya guardados.
 
-No entrena ni repite ningún test: lee los CSV y JSON de results/. Solo dos figuras usan el entorno unos
-segundos: F1 (dibujar el tramo) y A3 (repetir UN episodio de DQN para ver sus valores Q).
+No entrena ni repite ningún test: lee los CSV y JSON de results/. Solo tres figuras usan el entorno unos
+segundos: F1 (dibujar el tramo), F9 (repetir el primer episodio del test de 4 agentes) y A3 (repetir UN episodio de DQN para ver sus valores Q).
 
-Guarda en results/figuras/ cada figura en PDF (para LaTeX) y PNG, y cada tabla en CSV y .tex (booktabs):
-    F1_entorno          el tramo y lo que ve la red
-    F2_barridos         barridos de Q-learning (alpha x intervalos) y de DQN-MLP (lr y copia de la red)
-    F3_aprendizaje      curvas de aprendizaje de los 5 métodos y los baselines
-    F4_politica         política aprendida por Q-learning
-    F5_test             éxito por semilla y motivos de fin en el test
-    A1_sensibilidad     (anexo) comprobación de lr y de la copia de la red en DQN
-    A2_sobreestimacion  (anexo) Q predicho frente a retorno real, DQN y Double DQN
-    A3_coche_parado     (anexo) valores Q de DQN cuando el coche se queda parado
-    A4_recorte          (anexo) mejor Q según la posición lateral, sin y con recorte (DQN-MLP)
-    T1_hiperparametros  valores usados y su origen
-    T2_final            métricas del test de todos los métodos
-    T3_generalizacion   vueltas completas a 50 circuitos nuevos (lee la tabla de generalizacion_resumen.py)
+Guarda en results/figuras/, una carpeta por apartado; las figuras en PNG y las tablas en CSV y .tex (booktabs):
+    1_entorno_y_diseno/
+        F1_entorno          el tramo y lo que ve la red
+        F2_bar_qlear        rejilla 5 x 5: alpha x intervalos
+        F2_bar_dqn_mlp      un parámetro cada vez: lr y pasos entre copias de la red
+        T1_hiperparametros  valores usados y su origen
+    2_modelo_final/         (parte 1: cada método con el modelo del final del entreno)
+        F3_aprendizaje      curvas de aprendizaje de los 5 métodos y los baselines
+        F4_politica         política aprendida por Q-learning
+        F5_test             éxito por semilla y motivos de fin en el test
+        T2_final            métricas del test de todos los métodos
+        T6_semillas_final   éxito en el test por semilla, modelos finales
+    3_mejor_modelo/         (parte 2: el mejor modelo de cada semilla, elegido en validación; sin Double DQN)
+        F7_test_mejor       igual que F5 con los mejores modelos
+        F8_final_vs_mejor   éxito medio en el test: modelo final y mejor modelo (sin PPO: es el mismo)
+        F9_recorrido        por dónde y a qué velocidad va el agente mediano de cada método
+        T4_mejor            métricas del test de los mejores modelos
+        T5_semillas         éxito en el test por semilla, final y mejor
+    4_generalizacion/
+        F6_generalizacion   vueltas completadas por método, con el modelo final y con el mejor
+        T3_generalizacion   vueltas a 50 circuitos nuevos, una tabla por versión (final y best)
+    anexo/
+        A1_sensibilidad     comprobación de lr y de la copia de la red en DQN
+        A3_coche_parado     valores Q de DQN cuando el coche se queda parado
 
-En todas, la desviación es ENTRE semillas de entrenamiento (poblacional, ddof=0), como en src/evaluacion.py.
+La desviación es ENTRE semillas de entrenamiento: poblacional (ddof=0), como en src/evaluacion.py, salvo en
+F2_bar_qlear, que muestra la del barrido tal cual (muestral, ddof=1).
 
 Uso:  python scripts/figuras.py                  (todo)
       python scripts/figuras.py F3 T2            (solo esas)
@@ -33,31 +45,36 @@ import numpy as np
 import pandas as pd
 import torch
 import yaml
-from matplotlib.colors import LinearSegmentedColormap
+from gymnasium.envs.box2d.car_racing import TRACK_WIDTH
+from matplotlib.collections import LineCollection
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.generalizacion import cargar_agente  # noqa: E402
 from src.agents.dqn import DQN  # noqa: E402
 from src.agents.heuristico import ControladorHeuristico  # noqa: E402
-from src.agents.redes import crear_red  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
 from src.evaluacion import ACCION_DERECHA, ACCION_IZQUIERDA  # noqa: E402
 
 R = Path("results")
-SALIDA = R / "figuras"
+SALIDA = R / "figuras"          # main() le añade la subcarpeta del apartado
 ANCHO = 6.3                     # pulgadas: ancho del texto en un A4 con márgenes de 2,5 cm
 
 # Un color y un trazo por método, los mismos en todas las figuras. Los cinco se distinguen también con daltonismo
 # (comprobado para todas las parejas) y el trazo ayuda si se imprime en gris.
 METODOS = {
-    "Q-learning": dict(carpetas=[R / f"qlearning/final/a0.05_i5_s{s}" for s in range(5)], color="#f2a600", trazo="-"),
-    "DQN-MLP": dict(carpetas=[R / f"dqn_mlp/final/s{s}" for s in range(5)], color="#008a17", trazo="-."),
-    "DQN": dict(carpetas=[R / f"dqn/final/s{s}" for s in range(5)], color="#00b894", trazo="-"),
-    "Double DQN": dict(carpetas=[R / f"double_dqn/final/s{s}" for s in range(5)], color="#ec4647", trazo="--"),
-    "PPO": dict(carpetas=[R / f"ppo/final/s{s}" for s in range(5)], color="#257de0", trazo="-"),
+    "Q-learning": dict(carpetas=[R / f"metodos/qlearning/final/a0.05_i5_s{s}" for s in range(5)], color="#f2a600", trazo="-"),
+    "DQN-MLP": dict(carpetas=[R / f"metodos/dqn_mlp/final/s{s}" for s in range(5)], color="#008a17", trazo="-."),
+    "DQN": dict(carpetas=[R / f"metodos/dqn/final/s{s}" for s in range(5)], color="#00b894", trazo="-"),
+    "Double DQN": dict(carpetas=[R / f"metodos/double_dqn/final/s{s}" for s in range(5)], color="#ec4647", trazo="--"),
+    "PPO": dict(carpetas=[R / f"metodos/ppo/final/s{s}" for s in range(5)], color="#257de0", trazo="-"),
 }
+# Test de cada agente: prefijo de sus archivos test_..., por semilla. En PPO el modelo final ya es el mejor.
+TEST_FINAL = {n: [c / "test" for c in m["carpetas"]] for n, m in METODOS.items()}
+TEST_MEJOR = {**{n: [R / f"metodos/{c}/best/s{s}/test_mejor" for s in range(5)]
+                 for n, c in (("Q-learning", "qlearning"), ("DQN-MLP", "dqn_mlp"), ("DQN", "dqn"))},
+              "PPO": TEST_FINAL["PPO"]}
 BASELINES = {"Aleatorio": R / "baselines/aleatorio_resumen.json", "Heurístico": R / "baselines/heuristico_resumen.json"}
 TINTA, GRIS, REJILLA = "#222222", "#6b6b6b", "#e4e4e4"
-AZULES = LinearSegmentedColormap.from_list("azules", ["#eef5fe", "#9dc8f7", "#519ced", "#2370cd", "#0e3d7e"])
 
 # Regla de eficiencia, fijada ANTES de los barridos (sección 'metricas' de los YAML)
 UMBRAL, VENTANA = 0.5, 5        # primer paso en que la media de los últimos 5 tests en línea llega al 50 %
@@ -66,7 +83,7 @@ plt.rcParams.update({
     "font.size": 8, "axes.titlesize": 8.5, "axes.labelsize": 8, "legend.fontsize": 7.5, "xtick.labelsize": 7.5,
     "ytick.labelsize": 7.5, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": GRIS,
     "text.color": TINTA, "axes.labelcolor": TINTA, "axes.grid": True, "grid.color": REJILLA, "grid.linewidth": 0.6,
-    "axes.axisbelow": True, "legend.frameon": False, "pdf.fonttype": 42, "lines.solid_capstyle": "round",
+    "axes.axisbelow": True, "legend.frameon": False, "lines.solid_capstyle": "round",
 })
 
 
@@ -108,8 +125,7 @@ def en_rejilla(curvas: list, log: bool = False, n: int = 400):
 
 
 def guardar_figura(fig, nombre: str) -> None:
-    for ext in ("pdf", "png"):
-        fig.savefig(SALIDA / f"{nombre}.{ext}", dpi=200, bbox_inches="tight")
+    fig.savefig(SALIDA / f"{nombre}.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -180,41 +196,62 @@ def F1_entorno() -> None:
     guardar_figura(fig, "F1_entorno")
 
 
-def F2_barridos() -> None:
-    """Arriba el éxito (criterio con el que se eligió, fijado antes) y abajo el retorno final."""
-    fig, ejes = plt.subplots(2, 3, figsize=(ANCHO, 3.7), width_ratios=[1.25, 1, 1], sharex="col")
-    q = pd.read_csv(R / "qlearning/barrido/configuraciones.csv")
-    c, runs = (pd.read_csv(R / f"dqn_mlp/barrido/{n}.csv") for n in ("configuraciones", "runs"))
-    for fila, (metrica, escala, nombre, maximo) in enumerate((("nota_exito", 100, "éxito (%)", 100),
-                                                              ("nota_retorno", 1, "retorno", 1200))):
-        a1, a2, a3 = ejes[fila]
-        m = escala * q.pivot(index="alpha", columns="intervalos", values=metrica)
-        a1.imshow(m.values, cmap=AZULES, vmin=0, vmax=maximo, aspect="auto")
-        for (i, j), v in np.ndenumerate(m.values):
-            a1.text(j, i, num(v, 0), ha="center", va="center", fontsize=7, color="white" if v > 0.45 * maximo else TINTA)
-            if np.isclose(m.index[i], 0.05) and m.columns[j] == 5:
-                a1.add_patch(plt.Rectangle((j - .5, i - .5), 1, 1, fill=False, ec=TINTA, lw=1.6))
-        a1.set_xticks(range(m.shape[1]), m.columns)
-        a1.set_yticks(range(m.shape[0]), [num(v, 2) for v in m.index])
-        a1.grid(False)
-        a1.set(title=f"Q-learning: {nombre}", ylabel="tasa de aprendizaje α")
+# Éxito: criterio con el que se eligió, fijado antes de barrer. Retorno: se muestra como comprobación.
+METRICAS_BARRIDO = (("nota_exito", 100, "Éxito medio (%)\nen el último 20%", 100), ("nota_retorno", 1, "Retorno medio\nen el último 20%", 1200))
 
-        for ax, col, fijo, valor, elegido in ((a2, "lr", "objetivo_cada", 1000, 0.0005), (a3, "objetivo_cada", "lr", 0.0005, 1000)):
+
+def F2_bar_qlear() -> None:
+    """Los mapas de calor de scripts/qlearning_barrido.py (mismo estilo y títulos), sin el de episodios hasta el 50 %."""
+    c = pd.read_csv(R / "metodos/qlearning/barrido/configuraciones.csv")
+    paneles = (("nota_exito", "Éxito medio en el último 20%", "{:.0%}"),
+               ("nota_retorno", "Retorno medio en el último 20%", "{:.0f}"))
+    with plt.style.context("default"):
+        fig, ejes = plt.subplots(1, 2, figsize=(11.3, 5.2))
+        for ax, (col, titulo, formato) in zip(ejes, paneles):
+            media = c.pivot(index="alpha", columns="intervalos", values=col)
+            std = c.pivot(index="alpha", columns="intervalos", values=f"{col}_std")
+            fig.colorbar(ax.imshow(media.values, cmap="Blues", aspect="auto"), ax=ax, shrink=0.85)
+            minimo, maximo = media.values.min(), media.values.max()
+            for (i, j), v in np.ndenumerate(media.values):
+                oscura = (v - minimo) / (maximo - minimo) > 0.55
+                ax.text(j, i, f"{formato.format(v)}\n± {formato.format(std.values[i, j])}", ha="center", va="center",
+                        fontsize=8.5, color="white" if oscura else "#1a1a1a")
+            ax.set_xticks(range(media.shape[1]), media.columns)
+            ax.set_yticks(range(media.shape[0]), [f"{a:g}" for a in media.index])
+            ax.set(xlabel="intervalos por característica", ylabel="alpha (tasa de aprendizaje)")
+            ax.set_title(titulo, fontsize=10)
+        mejor = c.iloc[0]
+        fig.suptitle("Barrido de Q-learning (media de 3 semillas, test en línea con semillas de validación). "
+                     f"Mejor: alpha={mejor.alpha:g}, {int(mejor.intervalos)} intervalos", fontsize=11)
+        fig.tight_layout()
+        guardar_figura(fig, "F2_bar_qlear")
+
+
+def F2_bar_dqn_mlp() -> None:
+    fig, ejes = plt.subplots(2, 2, figsize=(ANCHO, 4), sharex="col", sharey="row")
+    c, runs = (pd.read_csv(R / f"metodos/dqn_mlp/barrido/{n}.csv") for n in ("configuraciones", "runs"))
+    columnas = (("lr", "objetivo_cada", 1000, 0.0005, "1. Cambia la tasa de aprendizaje", "lr de Adam (copia de la red cada 1.000 pasos)"),
+                ("objetivo_cada", "lr", 0.0005, 1000, "2. Cambia la copia de la red", "pasos entre copias de la red (lr = 0,0005)"))
+    for fila, (metrica, escala, nombre, maximo) in zip(ejes, METRICAS_BARRIDO):
+        for ax, (col, fijo, valor, elegido, _, _) in zip(fila, columnas):
             d = c[np.isclose(c[fijo], valor)].sort_values(col)
             r = runs[np.isclose(runs[fijo], valor)]
             pos = {v: k for k, v in enumerate(d[col])}
-            ax.plot([pos[v] for v in r[col]], escala * r[metrica], "o", color="#9dc8f7", ms=4, label="cada semilla")
-            ax.plot(range(len(d)), escala * d[metrica], "-o", color="#2370cd", lw=1.8, ms=4.5, label="media (3 semillas)")
-            ax.plot(pos[elegido], escala * d[d[col] == elegido][metrica], "o", ms=10, mfc="none", mec=TINTA, mew=1.2, label="elegido")
-            textos = [f"{v:.5f}".rstrip("0").replace(".", ",") if col == "lr" else num(v, 0) for v in d[col]]
-            ax.set_xticks(range(len(d)), textos, rotation=35, ha="right", rotation_mode="anchor")
-            ax.set(ylim=(-0.05 * maximo, 1.05 * maximo), title=f"DQN-MLP: {nombre}")
-    for ax, eje in zip(ejes[1], ("intervalos por característica", "lr de Adam", "pasos entre copias de la red")):
-        ax.set_xlabel(eje)
-    fig.align_xlabels(ejes[1])
-    fig.tight_layout(w_pad=0.8)
-    fig.legend(*ejes[0, 2].get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.7, 0.02), ncol=3)
-    guardar_figura(fig, "F2_barridos")
+            ax.plot([pos[v] for v in r[col]], escala * r[metrica], "o", color="#9dc8f7", ms=4.5, label="cada semilla")
+            ax.plot(range(len(d)), escala * d[metrica], "-o", color="#2370cd", lw=1.8, ms=5, label="media (3 semillas)")
+            ax.plot(pos[elegido], escala * d[d[col] == elegido][metrica], "o", ls="", ms=11, mfc="none", mec=TINTA, mew=1.3, label="elegido")
+            ax.set_xticks(range(len(d)), [f"{v:.5f}".rstrip("0").replace(".", ",") if col == "lr" else num(v, 0) for v in d[col]])
+            ax.set_ylim(-0.05 * maximo, 1.05 * maximo)
+        fila[0].set_ylabel(nombre)
+    for k, (*_, titulo, eje) in enumerate(columnas):
+        ejes[0, k].set_title(titulo)
+        ejes[1, k].set_xlabel(eje)
+    ejes[1, 0].yaxis.set_major_formatter(lambda v, _: num(v, 0))
+    fig.suptitle("DQN-MLP: barrido de un parámetro cada vez", fontsize=10, fontweight="bold")
+    fig.align_ylabels(ejes[:, 0])
+    fig.tight_layout(w_pad=1.2)
+    fig.legend(*ejes[0, 0].get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, 0.02), ncol=3)
+    guardar_figura(fig, "F2_bar_dqn_mlp")
 
 
 def F3_aprendizaje() -> None:
@@ -294,14 +331,25 @@ def F4_politica(semilla: int = 4, velocidad: int = 1, minimo: int = 1000) -> Non
 
 
 def F5_test() -> None:
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(ANCHO, 2.3), sharey=True, width_ratios=[1, 1.15])
+    _figura_test(TEST_FINAL, "F5_test")
+
+
+def F7_test_mejor() -> None:
+    _figura_test(TEST_MEJOR, "F7_test_mejor", ampliada=True)
+
+
+def _figura_test(tests: dict, archivo: str, ampliada: bool = False) -> None:
+    """ampliada: éxito desde el 80 % y, a la derecha, cuántos episodios fallan y por qué."""
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(ANCHO, 0.55 + 0.35 * len(tests)), sharey=True, width_ratios=[1, 1.15])
     motivos = {"meta": ("llega a meta", "#dfe3e8"), "tiempo": ("se acaba el tiempo", "#6a4ce2"),
                "fuera_pista": ("sale de la pista", "#f47230"),
                "meta_sin_minimo": ("llega con < 90 % de las casillas", "#7d7d7d")}
-    nombres = list(METODOS)[::-1]
+    if ampliada:
+        del motivos["meta"]
+    nombres = list(tests)[::-1]
     desvio = np.linspace(-0.26, 0.26, 5)           # las 5 semillas separadas en vertical: hay varias con el mismo valor
     for y, nombre in enumerate(nombres):
-        episodios = [pd.read_csv(c / "test_episodios.csv") for c in METODOS[nombre]["carpetas"]]
+        episodios = [pd.read_csv(f"{t}_episodios.csv") for t in tests[nombre]]
         exito = [100 * e["llega_meta"].mean() for e in episodios]
         a1.plot([min(exito), max(exito)], [y, y], color="#cfcfcf", lw=1.2, zorder=1)
         a1.plot(exito, y + desvio, "o", color=METODOS[nombre]["color"], ms=5.5, mec="white", mew=0.8, zorder=3)
@@ -309,16 +357,23 @@ def F5_test() -> None:
         todos = pd.concat(episodios)["motivo_fin"]     # 1 episodio de DQN (fin_carracing, 0,2 %) no se dibuja
         izquierda = 0.0
         for motivo, (_, color) in motivos.items():
-            pct = 100 * (todos == motivo).mean()
+            pct = (todos == motivo).sum() if ampliada else 100 * (todos == motivo).mean()
             a2.barh(y, pct, left=izquierda, height=0.55, color=color, edgecolor="white", lw=1)
-            if pct >= 6:
+            if pct >= (1 if ampliada else 6):
                 a2.text(izquierda + pct / 2, y, f"{pct:.0f}", ha="center", va="center", fontsize=7,
                         color=TINTA if motivo in ("meta", "fuera_pista") else "white")
             izquierda += pct
+        if ampliada:
+            a2.text(izquierda + 0.5, y, f"{izquierda:.0f} fallos", va="center", fontsize=8, fontweight="bold")
     a1.axvline(100 * leer_json(BASELINES["Heurístico"])["tasa_exito"], color=TINTA, lw=1, ls=(0, (5, 2)), zorder=0)
     a1.set_yticks(range(len(nombres)), nombres)
     a1.set(xlim=(0, 104), title="Éxito de cada semilla (100 episodios)", xlabel="episodios que llegan a meta (%)")
     a2.set(xlim=(0, 100), title="Cómo acaban los 500 episodios", xlabel="episodios (%)")
+    if ampliada:
+        a1.set(xlim=(80, 101))
+        a1.set_xticks(range(80, 101, 5))
+        a2.set(xlim=(0, 26), title="Episodios fallados, de 500", xlabel="", xticks=[])
+        a2.spines["bottom"].set_visible(False)
     a1.grid(axis="y", visible=False)
     a2.grid(False)
     for ax in (a1, a2):
@@ -331,14 +386,140 @@ def F5_test() -> None:
                columnspacing=1, handlelength=1.5)
     fig.legend([plt.Rectangle((0, 0), 1, 1, fc=c) for _, c in motivos.values()], [t for t, _ in motivos.values()],
                loc="upper center", bbox_to_anchor=(0.76, 0.03), ncol=2, columnspacing=1, handlelength=1.2)
-    guardar_figura(fig, "F5_test")
+    guardar_figura(fig, archivo)
+
+
+def exito_por_semilla(tests: list) -> np.ndarray:
+    return np.array([100 * leer_json(f"{t}_resumen.json")["tasa_exito"] for t in tests])
+
+
+def F8_final_vs_mejor() -> None:
+    """Dos columnas por método: éxito medio en el test (5 semillas) del modelo final y del mejor."""
+    fig, ax = plt.subplots(figsize=(ANCHO, 2.7))
+    nombres = [n for n in TEST_MEJOR if n != "PPO"]       # en PPO el modelo final ya es el mejor: nada que comparar
+    for x, nombre in enumerate(nombres):
+        for dx, tests, alpha in ((-0.2, TEST_FINAL, 0.4), (0.2, TEST_MEJOR, 1)):
+            media = exito_por_semilla(tests[nombre]).mean()
+            ax.bar(x + dx, media, width=0.37, color=METODOS[nombre]["color"], alpha=alpha, lw=0)
+            ax.text(x + dx, media + 1.5, f"{num(media, 0)} %", ha="center", fontsize=9, fontweight="bold")
+    ax.set_xticks(range(len(nombres)), nombres, fontsize=9)
+    ax.set(ylim=(0, 110), ylabel="episodios que llegan a meta (%)")
+    ax.set_yticks(range(0, 101, 25))
+    ax.grid(False)
+    ax.tick_params(axis="x", length=0)
+    ax.spines["left"].set_visible(False)
+    fig.tight_layout()
+    fig.legend([plt.Rectangle((0, 0), 1, 1, fc=GRIS, alpha=a, lw=0) for a in (0.4, 1)], ["modelo final", "mejor modelo"],
+               loc="upper center", bbox_to_anchor=(0.5, 0.02), ncol=2)
+    guardar_figura(fig, "F8_final_vs_mejor")
+
+
+def semilla_mediana(tests: list) -> int:
+    """Semilla de éxito mediano en el test; los empates se ordenan por retorno medio."""
+    resumenes = [leer_json(f"{t}_resumen.json") for t in tests]
+    orden = sorted(range(len(tests)), key=lambda i: (resumenes[i]["tasa_exito"], resumenes[i]["retorno_media"]))
+    return orden[len(orden) // 2]
+
+
+def F9_recorrido(episodio: int = 0) -> None:
+    """Por dónde va y a qué velocidad el agente mediano de cada método (mejor modelo), en el mismo episodio del test."""
+    config = cargar_config()
+    ini, fin = config["circuito"]["inicio"], config["circuito"]["meta"]
+    recorridos = {}
+    for nombre, tests in TEST_MEJOR.items():
+        s = semilla_mediana(tests)
+        carpeta = tests[s].parent
+        metodo = {"Q-learning": "qlearning", "PPO": "ppo"}.get(nombre, "dqn")
+        politica, observacion, _ = cargar_agente(metodo, str(carpeta), mejor=nombre != "PPO")
+        env = crear_entorno(config, observacion=observacion)
+        obs, info = env.reset(seed=config["evaluacion"]["semilla_inicial"] + episodio)
+        puntos, acabado = [[*env.base.car.hull.position, info["velocidad"]]], False
+        while not acabado:
+            obs, _, terminado, cortado, info = env.step(politica(obs))
+            puntos.append([*env.base.car.hull.position, info["velocidad"]])
+            acabado = terminado or cortado
+        centros, rumbos = env.centros[ini:fin + 1], env.rumbos[ini:fin + 1]
+        env.close()
+        guardado = pd.read_csv(f"{tests[s]}_episodios.csv").iloc[episodio]
+        igual = guardado["motivo_fin"] == info["motivo_fin"] and guardado["pasos"] == len(puntos) - 1
+        print(f"   {nombre} s{s}: {info['motivo_fin']} en {guardado['tiempo_s']:.1f} s; igual que en el test guardado: {igual}")
+        recorridos[nombre] = (s, guardado["tiempo_s"], np.array(puntos))
+
+    normal = np.column_stack([-np.sin(rumbos), np.cos(rumbos)]) * TRACK_WIDTH
+    pista = np.vstack([centros + normal, (centros - normal)[::-1]])
+    tope = max(p[:, 2].max() for *_, p in recorridos.values())
+    fig, ejes = plt.subplots(2, 2, figsize=(ANCHO, 4.6), layout="constrained")
+    for ax, (nombre, (s, tiempo, p)) in zip(ejes.flat, recorridos.items()):
+        ax.fill(*pista.T, color="#e3e3e3", lw=0)
+        linea = LineCollection(np.stack([p[:-1, :2], p[1:, :2]], axis=1), cmap="plasma", lw=2.2, capstyle="round")
+        linea.set_array(p[1:, 2])
+        linea.set_clim(0, tope)
+        ax.add_collection(linea)
+        ax.plot(*p[0, :2], "o", color=TINTA, ms=6, mec="white", mew=1)
+        ax.plot(*p[-1, :2], "s", color=TINTA, ms=6, mec="white", mew=1)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        ax.set_title(f"{nombre}: {num(tiempo, 1)} s", fontweight="bold", fontsize=9.5)
+    fig.colorbar(linea, ax=ejes, shrink=0.6, pad=0.02).set_label("velocidad")
+    fig.legend([plt.Line2D([], [], marker=m, ls="", color=TINTA, ms=6, mec="white") for m in "os"], ["salida", "meta"],
+               loc="outside lower center", ncol=2)
+    guardar_figura(fig, "F9_recorrido")
+
+
+def F6_generalizacion() -> None:
+    """Vueltas completadas en 50 circuitos nuevos: barra = media de las 3 semillas, puntos = cada semilla."""
+    datos = {}
+    for version in ("final", "best"):
+        ruta = R / "generalizacion" / version / "csv/circuitos_todos.csv"
+        if ruta.exists():
+            d = pd.read_csv(ruta)
+            datos[version] = {m: 100 * g.groupby("agente")["llega_meta"].mean().values for m, g in d.groupby("metodo")}
+    fig, ax = plt.subplots(figsize=(ANCHO, 2.9))
+    grupos = (("ven 4 características", ("Heurístico", "Q-learning", "DQN-MLP")), ("ven la imagen", ("DQN", "PPO")))
+    y, marcas, rotulos = 0.0, [], []
+    for grupo, metodos in grupos:
+        arriba = y
+        for metodo in metodos:
+            color = METODOS[metodo]["color"] if metodo in METODOS else GRIS
+            # el heurístico no se entrena y en PPO el modelo final ya es el mejor: una sola barra
+            versiones = ("best",) if metodo in ("Heurístico", "PPO") else ("final", "best")
+            for k, version in enumerate(versiones):
+                exito = datos.get(version, {}).get(metodo)
+                if exito is None:
+                    continue
+                yb = y + (k - (len(versiones) - 1) / 2) * 0.4
+                ax.barh(yb, exito.mean(), height=0.34, color=color, alpha=0.4 if version == "final" else 1, lw=0)
+                if len(exito) > 1:
+                    ax.plot(exito, [yb] * len(exito), "o", color="white", mec=TINTA, mew=0.8, ms=4, zorder=3)
+                claro = version == "final" or metodo in ("Q-learning", "DQN")       # texto oscuro sobre barra clara
+                # si una semilla casi no completa vueltas, su punto taparía el número: se corre a la derecha
+                ax.text(1.5 if min(exito) > 14 else min(exito) + 3, yb, f"{num(exito.mean(), 0)} %", va="center_baseline", fontsize=7.5, fontweight="bold",
+                        color=TINTA if claro else "white")
+            marcas.append(y)
+            rotulos.append(metodo)
+            y += 1
+        ax.text(113, (arriba + y - 1) / 2, grupo, rotation=270, ha="center", va="center", fontsize=8)
+        ax.plot([110, 110], [arriba - 0.4, y - 0.6], color=GRIS, lw=1, clip_on=False)
+        y += 0.35
+    ax.set_yticks(marcas, rotulos)
+    ax.invert_yaxis()
+    ax.set(xlim=(0, 115), xlabel="vueltas completadas en 50 circuitos nuevos (%)")
+    ax.set_xticks(range(0, 101, 20))
+    ax.grid(axis="y", visible=False)
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    fig.tight_layout()
+    parche = lambda a: plt.Rectangle((0, 0), 1, 1, fc=GRIS, alpha=a, lw=0)  # noqa: E731
+    fig.legend([parche(0.4), parche(1), plt.Line2D([], [], marker="o", ls="", color="white", mec=TINTA, mew=0.8, ms=4)],
+               ["modelo final", "mejor modelo", "cada semilla (3)"], loc="upper center", bbox_to_anchor=(0.5, 0.02), ncol=3)
+    guardar_figura(fig, "F6_generalizacion")
 
 
 # ====================================================================== figuras del anexo
 def A1_sensibilidad() -> None:
     fig, ejes = plt.subplots(1, 2, figsize=(ANCHO, 2.4), sharey=True)
-    s = R / "dqn/sensibilidad"
-    base = R / "dqn/final/s0"
+    s = R / "metodos/dqn/comprobacion"
+    base = R / "metodos/dqn/final/s0"
     grupos = (("Tasa de aprendizaje (lr)", (("0,00005", s / "lr5e-05_s0"), ("0,0001 (usado)", base), ("0,00025", s / "lr0.00025_s0"))),
               ("Pasos entre copias de la red", (("1.000", s / "c1000_s0"), ("5.000 (usado)", base), ("10.000", s / "c10000_s0"))))
 
@@ -347,7 +528,7 @@ def A1_sensibilidad() -> None:
         return t["paso"] / 1e6, 100 * t["test_exito"].rolling(VENTANA, min_periods=1).mean()
     for ax, (titulo, runs) in zip(ejes, grupos):
         for i in range(1, 5):
-            ax.plot(*curva(R / f"dqn/final/s{i}"), color="#d0d0d0", lw=1,
+            ax.plot(*curva(R / f"metodos/dqn/final/s{i}"), color="#d0d0d0", lw=1,
                     label="usado, otras 4 semillas" if i == 1 else None)
         for (etiqueta, carpeta), color, trazo in zip(runs, ("#f47230", TINTA, "#257de0"), ("--", "-", "-.")):
             ax.plot(*curva(carpeta), trazo, color=color, lw=1.7, label=etiqueta)
@@ -359,29 +540,8 @@ def A1_sensibilidad() -> None:
     guardar_figura(fig, "A1_sensibilidad")
 
 
-def A2_sobreestimacion() -> None:
-    fig, ejes = plt.subplots(1, 2, figsize=(ANCHO, 2.3), sharey=True)
-    for ax, nombre in zip(ejes, ("DQN", "Double DQN")):
-        for col, etiqueta, color, trazo in (("test_q_predicho", "Q que predice la red", METODOS[nombre]["color"], "-"),
-                                            ("test_retorno_real", "retorno descontado real", TINTA, "--")):
-            curvas = []
-            for c in METODOS[nombre]["carpetas"]:
-                t = tests_en_linea(c).dropna(subset=[col])
-                curvas.append((t["paso"] / 1e6, t[col].rolling(VENTANA, min_periods=1).mean()))
-            x, media, std = en_rejilla(curvas)
-            ax.fill_between(x, media - std, media + std, color=color, alpha=0.12, lw=0)
-            ax.plot(x, media, trazo, color=color, lw=1.8, label=etiqueta)
-        ax.set(title=nombre, xlabel="millones de pasos")
-        ax.set_xlim(0.2, 1.01)
-        ax.xaxis.set_major_formatter(lambda v, _: num(v, 1))
-        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=1)
-    ejes[0].set_ylabel("valor medio por paso")
-    fig.tight_layout(w_pad=1.2)
-    guardar_figura(fig, "A2_sobreestimacion")
-
-
 def A3_coche_parado(semilla_agente: int = 2, episodio: int = 4) -> None:
-    carpeta = R / f"dqn/final/s{semilla_agente}"
+    carpeta = R / f"metodos/dqn/final/s{semilla_agente}"
     config = leer_yaml(carpeta / "config.yaml")
     if not torch.cuda.is_available():
         config["dqn"]["dispositivo"] = "cpu"
@@ -417,25 +577,6 @@ def A3_coche_parado(semilla_agente: int = 2, episodio: int = 4) -> None:
     guardar_figura(fig, "A3_coche_parado")
 
 
-def A4_recorte() -> None:
-    lateral = np.linspace(-15, 15, 601)
-    fig, ax = plt.subplots(figsize=(ANCHO * 0.7, 2.4))
-    for nombre, etiqueta, color, trazo in (("piloto_2M", "sin recorte", "#ec4647", "--"), ("piloto2_s0", "con recorte a ±2", "#257de0", "-")):
-        carpeta = R / "dqn_mlp" / nombre
-        red = crear_red(leer_yaml(carpeta / "config.yaml")["dqn"]["red"], (4,), 5)
-        red.load_state_dict(torch.load(carpeta / "modelo.pt", map_location="cpu"))
-        # coche recto, a velocidad media y en recta: solo cambia la posición lateral
-        x = torch.tensor(np.column_stack([lateral, 0 * lateral, 0 * lateral + 30, 0 * lateral]), dtype=torch.float32)
-        with torch.no_grad():
-            ax.plot(lateral, red(x).max(1).values.numpy(), trazo, color=color, lw=1.8, label=etiqueta)
-    ax.axvspan(-1, 1, color="#e9e9e9", lw=0, zorder=0)
-    ax.text(0, 0.97, "pista", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=7.5)
-    ax.set(xlabel="posición lateral (1 = borde de la pista)", ylabel="mejor valor Q")
-    ax.yaxis.set_major_formatter(lambda v, _: num(v, 0))
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.27), ncol=2)
-    guardar_figura(fig, "A4_recorte")
-
-
 # ====================================================================== tablas
 def T1_hiperparametros() -> None:
     q, mlp, dqn, ppo = (leer_yaml(f"configs/{n}.yaml") for n in ("qlearning", "dqn_mlp", "dqn", "ppo"))
@@ -467,11 +608,14 @@ def T1_hiperparametros() -> None:
     guardar_tabla(pd.DataFrame(filas, columns=["Método", "Hiperparámetro", "Valor", "Origen"]), "T1_hiperparametros", "llrl")
 
 
+METRICAS_TEST = (("Éxito (%)", "tasa_exito", 100, 1), ("Retorno", "retorno_media", 1, 0), ("Tiempo hasta meta (s)", "tiempo_meta_media", 1, 1),
+            ("Velocidad media", "velocidad_media", 1, 1), ("Salidas de pista por episodio", "salidas_pista_media", 1, 2),
+            ("Cambios de volante por s", "cambios_volante_por_s", 1, 2), ("Distancia al centro en rectas", "lateral_rectas", 1, 2))
+
+
 def T2_final() -> None:
     """Métricas en filas y métodos en columnas. Baselines: un solo agente sin entrenar, por eso van sin ±."""
-    metricas = (("Éxito (%)", "tasa_exito", 100, 1), ("Retorno", "retorno_media", 1, 0), ("Tiempo hasta meta (s)", "tiempo_meta_media", 1, 1),
-                ("Velocidad media", "velocidad_media", 1, 1), ("Salidas de pista por episodio", "salidas_pista_media", 1, 2),
-                ("Cambios de volante por s", "cambios_volante_por_s", 1, 2), ("Distancia al centro en rectas", "lateral_rectas", 1, 2))
+    metricas = METRICAS_TEST
     tabla = {"Métrica": [m[0] for m in metricas] + ["Q predicho − retorno real", "Pasos hasta el 50 % (miles)",
                                                     "Pasos de entrenamiento (miles)", "Minutos por entrenamiento"]}
     for nombre, ruta in BASELINES.items():
@@ -490,30 +634,78 @@ def T2_final() -> None:
     guardar_tabla(pd.DataFrame(tabla), "T2_final", "l" + "r" * (len(tabla) - 1))
 
 
+def T4_mejor() -> None:
+    tabla = {"Métrica": [m[0] for m in METRICAS_TEST] + ["Q predicho − retorno real", "Paso del modelo elegido (miles)"]}
+    for nombre, tests in TEST_MEJOR.items():
+        rs = [leer_json(f"{t}_resumen.json") for t in tests]
+        valores = [media_std([f * r[k] for r in rs], dec) for _, k, f, dec in METRICAS_TEST]
+        valores.append(media_std([r["sobreestimacion"] for r in rs], 0) if "sobreestimacion" in rs[0] else "—")
+        valores.append("final" if nombre == "PPO" else media_std([leer_json(t.parent / "mejor.json")["paso"] / 1000 for t in tests], 0))
+        tabla[nombre] = valores
+    guardar_tabla(pd.DataFrame(tabla), "T4_mejor", "l" + "r" * (len(tabla) - 1))
+
+
+def T6_semillas_final() -> None:
+    filas = []
+    for nombre, tests in TEST_FINAL.items():
+        e = exito_por_semilla(tests)
+        filas.append([nombre, *(num(x, 0) for x in e), media_std(e)])
+    guardar_tabla(pd.DataFrame(filas, columns=["Método", "s0", "s1", "s2", "s3", "s4", "Éxito (%)"]),
+                  "T6_semillas_final", "lrrrrrr")
+
+
+def T5_semillas() -> None:
+    filas = []
+    for nombre in TEST_MEJOR:
+        for etiqueta, tests in (("final", TEST_FINAL[nombre]), ("mejor", TEST_MEJOR[nombre])):
+            if nombre == "PPO" and etiqueta == "final":
+                continue
+            e = exito_por_semilla(tests)
+            filas.append([nombre, "final = mejor" if nombre == "PPO" else etiqueta, *(num(x, 0) for x in e), media_std(e)])
+    guardar_tabla(pd.DataFrame(filas, columns=["Método", "Modelo", "s0", "s1", "s2", "s3", "s4", "Éxito (%)"]),
+                  "T5_semillas", "llrrrrrr")
+
+
 def T3_generalizacion() -> None:
-    g = pd.read_csv(R / "generalizacion/tabla_generalizacion.csv")
+    """Una tabla por versión: modelos finales y mejores modelos (si ya se ha hecho el experimento)."""
+    for version in ("final", "best"):
+        ruta = R / "generalizacion" / version / "tabla_generalizacion.csv"
+        if ruta.exists():
+            _tabla_generalizacion(pd.read_csv(ruta), f"T3_generalizacion_{version}")
+
+
+def _tabla_generalizacion(g: pd.DataFrame, nombre: str) -> None:
     filas = [(r["metodo"], int(r["agentes"]), int(r["vueltas"]),
               num(r["exito_media_%"]) + ("" if pd.isna(r["exito_std_%"]) else f" ± {num(r['exito_std_%'])}"),
               num(r["pct_vuelta_media"]), num(r["tiempo_vuelta_s (solo completadas)"])) for _, r in g.iterrows()]
     guardar_tabla(pd.DataFrame(filas, columns=["Método", "Agentes", "Vueltas", "Vueltas completadas (%)", "Vuelta recorrida (%)",
-                                               "Tiempo por vuelta completada (s)"]), "T3_generalizacion", "lrrrrr")
+                                               "Tiempo por vuelta completada (s)"]), nombre, "lrrrrr")
 
 
-TODO = (F1_entorno, F2_barridos, F3_aprendizaje, F4_politica, F5_test, A1_sensibilidad, A2_sobreestimacion,
-        A3_coche_parado, A4_recorte, T1_hiperparametros, T2_final, T3_generalizacion)
+APARTADOS = {
+    "1_entorno_y_diseno": (F1_entorno, F2_bar_qlear, F2_bar_dqn_mlp, T1_hiperparametros),
+    "2_modelo_final": (F3_aprendizaje, F4_politica, F5_test, T2_final, T6_semillas_final),
+    "3_mejor_modelo": (F7_test_mejor, F8_final_vs_mejor, F9_recorrido, T4_mejor, T5_semillas),
+    "4_generalizacion": (F6_generalizacion, T3_generalizacion),
+    "anexo": (A1_sensibilidad, A3_coche_parado),
+}
 
 
 def main() -> None:
-    pedidas = [a.upper() for a in sys.argv[1:]]
-    desconocidas = set(pedidas) - {f.__name__.split("_")[0] for f in TODO}
-    if desconocidas:
-        sys.exit(f"No existe: {', '.join(sorted(desconocidas))}. Opciones: {', '.join(f.__name__.split('_')[0] for f in TODO)}")
-    SALIDA.mkdir(parents=True, exist_ok=True)
-    for f in TODO:
-        if not pedidas or f.__name__.split("_")[0] in pedidas:
-            print(f"-> {f.__name__}")
-            f()
-    print(f"\nGuardado en {SALIDA}/")
+    global SALIDA
+    base = SALIDA
+    codigos = {f.__name__.split("_")[0] for funciones in APARTADOS.values() for f in funciones}     # F1, F2, T1...
+    pedidas = {a.upper() for a in sys.argv[1:]} or codigos
+    if pedidas - codigos:
+        sys.exit(f"No existe: {', '.join(sorted(pedidas - codigos))}. Opciones: {', '.join(sorted(codigos))}")
+    for apartado, funciones in APARTADOS.items():
+        SALIDA = base / apartado
+        for f in funciones:
+            if f.__name__.split("_")[0] in pedidas:
+                SALIDA.mkdir(parents=True, exist_ok=True)
+                print(f"-> {apartado}/{f.__name__}")
+                f()
+    print(f"\nGuardado en {base}/")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+﻿Método,Agentes,Vueltas,Vueltas completadas (%),Vuelta recorrida (%),Tiempo por vuelta completada (s)
+Heurístico,1,50,"90,0","90,6","33,3"
+Q-learning,3,150,"93,3 ± 6,8","98,1","53,1"
+DQN-MLP,3,150,"98,7 ± 1,9","97,6","34,0"
+DQN,3,150,"79,3 ± 2,5","89,0","24,5"
+PPO,3,150,"42,0 ± 14,7","81,3","20,3"
