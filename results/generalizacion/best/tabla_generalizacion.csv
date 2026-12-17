@@ -1,4 +1,6 @@
 metodo,agentes,vueltas,exito_media_%,exito_std_%,pct_vuelta_media,retorno_medio,tiempo_vuelta_s (solo completadas),fallos
 Heurístico,1,50,90.0,,90.6,2588.9,33.3,"{'tiempo': 4, 'fuera_pista': 1}"
-Q-learning,3,150,94.7,3.4,97.7,2677.9,62.3,{'fuera_pista': 8}
+Q-learning,3,150,93.3,6.8,98.1,2732.0,53.1,{'fuera_pista': 10}
+DQN-MLP,3,150,98.7,1.9,97.6,2763.6,34.0,{'fuera_pista': 2}
+DQN,3,150,79.3,2.5,89.0,2515.8,24.5,"{'fuera_pista': 12, 'tiempo': 9, 'meta_sin_minimo': 8, 'fin_carracing': 2}"
 PPO,3,150,42.0,14.7,81.3,2101.0,20.3,"{'fuera_pista': 70, 'meta_sin_minimo': 12, 'tiempo': 4, 'fin_carracing': 1}"
