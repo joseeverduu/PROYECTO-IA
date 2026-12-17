@@ -19,9 +19,9 @@ aprendizaje por refuerzo:
 
 ## Instalación
 
-Probado en Windows 11 con Python 3.12.
+Probado en Windows 11 con Python 3.12 (comandos para la terminal de Windows).
 
-```bash
+```bat
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -76,7 +76,7 @@ python scripts/dqn_barrido.py --tanda objetivo --procesos 10   # DQN-MLP: copia 
 ```
 Con `--solo-analizar` se rehacen las tablas y figuras del barrido sin entrenar.
 
-**3. Entrenar el modelo final** (repetir con `--seed 0` a `4`)
+**3. Entrenar el modelo final** (repetir con `--seed 0` a `4`, cambiando también el número final de `--nombre`)
 ```bash
 python scripts/qlearning_train.py --seed 0 --nombre final/a0.05_i5_s0
 python scripts/dqn_train.py --config configs/dqn_mlp.yaml --seed 0 --nombre final/s0
@@ -101,6 +101,7 @@ python scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/final/s*
 python scripts/dqn_test.py --carpeta results/metodos/dqn/best/s* --mejor
 python scripts/ppo_test.py --carpeta results/metodos/ppo/final/s*
 ```
+El resto (DQN final, Double DQN) igual, cambiando la carpeta.
 
 **6. Generalización** (vuelta completa a 50 circuitos nuevos, agentes s0–s2)
 ```bash
@@ -116,8 +117,8 @@ python scripts/generalizacion_resumen.py
 python scripts/figuras.py            # todas
 python scripts/figuras.py F3 T2      # solo algunas
 ```
-La memoria se compila desde `memoria/` con `latexmk -pdf memoria.tex`: lee las figuras y tablas
-directamente de `results/figuras/`.
+La memoria se compila desde `memoria/` con `latexmk -pdf memoria.tex` (hace falta una distribución de
+LaTeX, como MiKTeX): lee las figuras y tablas directamente de `results/figuras/`.
 
 ## Modelos incluidos
 
