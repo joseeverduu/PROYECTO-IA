@@ -11,6 +11,7 @@ Uso:
 """
 import json
 import os
+import shutil
 
 import numpy as np
 import pandas as pd
@@ -69,6 +70,37 @@ def evaluar(env, politica, episodios: int = 100, semilla_inicial: int = 10_000, 
             "lateral_rectas": float(np.sqrt(np.mean(np.square(laterales_recta)))) if laterales_recta else np.nan,
         })
     return filas
+
+
+def elegir_mejor(historial: pd.DataFrame, ventana: int = 5) -> dict:
+    """Elige el MEJOR modelo de un entrenamiento: el que acaba la racha de 'ventana' tests en línea seguidos
+    con mayor éxito medio (si empatan, la de mayor retorno medio; si siguen empatados, la primera).
+
+    El test en línea usa las semillas de VALIDACIÓN, nunca las del test final: elegir así no es hacer trampa.
+    Devuelve la fila del historial en la que está ese modelo y sus medias.
+    """
+    test = historial.dropna(subset=["test_exito"])
+    medias = test[["test_exito", "test_retorno"]].rolling(ventana).mean().dropna().round(6)
+    if medias.empty:
+        raise ValueError(f"Hacen falta al menos {ventana} tests en línea para elegir el mejor modelo.")
+    fila = medias.sort_values(["test_exito", "test_retorno"], ascending=False, kind="stable").index[0]
+    return {"episodio": int(historial.loc[fila, "episodio"]), "ventana_tests": ventana,
+            "exito_medio": float(medias.loc[fila, "test_exito"]),
+            "retorno_medio": float(medias.loc[fila, "test_retorno"])}
+
+
+def guardar_mejor(historial: pd.DataFrame, carpeta: str, extension: str) -> None:
+    """Copia el mejor de los modelos de <carpeta>/intermedios/ a modelo_mejor y apunta cuál es en mejor.json."""
+    mejor = elegir_mejor(historial)
+    ep = historial["episodio"] == mejor["episodio"]
+    mejor["paso"] = int(historial.loc[ep, "paso"].iloc[0] if "paso" in historial
+                        else historial.loc[historial["episodio"] <= mejor["episodio"], "pasos"].sum())
+    shutil.copy(os.path.join(carpeta, "intermedios", f"ep{mejor['episodio']}{extension}"),
+                os.path.join(carpeta, f"modelo_mejor{extension}"))
+    with open(os.path.join(carpeta, "mejor.json"), "w", encoding="utf-8") as f:
+        json.dump(mejor, f, indent=2)
+    print(f"Mejor modelo: episodio {mejor['episodio']} (paso {mejor['paso']}), éxito medio "
+          f"{mejor['exito_medio']:.0%} en {mejor['ventana_tests']} tests en línea -> modelo_mejor{extension}")
 
 
 def resumir(filas: list[dict]) -> dict:

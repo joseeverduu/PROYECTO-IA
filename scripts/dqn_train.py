@@ -5,17 +5,18 @@ El mismo script sirve para los tres; lo que cambia es la configuración:
     configs/dqn.yaml                DQN con imagen (GPU)
     cualquiera de los dos + --double   Double DQN
 
-Guarda en <resultados del YAML>/<nombre>/ (p. ej. results/dqn_mlp/s0):
+Guarda en <resultados del YAML>/<nombre>/ (p. ej. results/metodos/dqn_mlp/s0):
     modelo.pt       pesos de la red online
     config.yaml     la configuración exacta usada (para poder testear y reproducir)
     historial.csv   una fila por episodio (retorno, epsilon, pérdida...) y el test en línea
     curvas.png      curvas de aprendizaje (en pasos) y sobreestimación
     coste.json      minutos, pasos, episodios y hardware
+    (con --mejor)   intermedios/ con el modelo de cada test en línea, modelo_mejor y mejor.json
 
 Uso:  python scripts/dqn_train.py --config configs/dqn_mlp.yaml
-      python scripts/dqn_train.py --config configs/dqn_mlp.yaml --seed 1 --pasos 300000 --nombre piloto
+      python scripts/dqn_train.py --config configs/dqn_mlp.yaml --seed 1 --pasos 300000 --nombre pilotos/piloto
       python scripts/dqn_train.py --config configs/dqn.yaml --double
-Después:  python scripts/dqn_test.py --carpeta results/dqn_mlp/s0
+Después:  python scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/s0
 """
 import argparse
 import copy
@@ -33,24 +34,31 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.agents.dqn import DQN  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
+from src.evaluacion import guardar_mejor  # noqa: E402
 
 
 def entrenar(config: dict, config_tramo: dict, carpeta: str, mostrar: bool = False,
-             barra: bool = True) -> pd.DataFrame:
+             barra: bool = True, mejor: bool = False) -> pd.DataFrame:
     """Entrena con 'config' y guarda modelo, configuración, historial, coste y curvas en 'carpeta'."""
     os.makedirs(carpeta, exist_ok=True)
     torch.set_num_threads(config.get("hilos_cpu", 1))
     env = crear_entorno(config_tramo, observacion=config["observacion"])
     agente = DQN(env, config, seed=config["semilla"])
 
+    intermedios = os.path.join(carpeta, "intermedios") if mejor else None
+    if mejor:
+        os.makedirs(intermedios, exist_ok=True)
+
     t0 = time.perf_counter()
-    historial = pd.DataFrame(agente.train(config["pasos"], barra=barra))
+    historial = pd.DataFrame(agente.train(config["pasos"], barra=barra, intermedios=intermedios))
     minutos = (time.perf_counter() - t0) / 60
 
     agente.save_model(os.path.join(carpeta, "modelo.pt"))
     with open(os.path.join(carpeta, "config.yaml"), "w", encoding="utf-8") as f:
         yaml.safe_dump({"dqn": config, "tramo": config_tramo}, f, allow_unicode=True, sort_keys=False)
     historial.to_csv(os.path.join(carpeta, "historial.csv"), index=False)
+    if mejor:
+        guardar_mejor(historial, carpeta, ".pt")
     gpu = torch.cuda.get_device_name(0) if agente.dispositivo.type == "cuda" else None
     with open(os.path.join(carpeta, "coste.json"), "w", encoding="utf-8") as f:
         json.dump({"minutos": round(minutos, 2), "pasos": int(historial["pasos"].sum()),
@@ -127,6 +135,8 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=None, help="sustituye a la tasa de aprendizaje")
     parser.add_argument("--objetivo-cada", type=int, default=None, help="sustituye a la frecuencia de la red objetivo")
     parser.add_argument("--double", action="store_true", help="Double DQN")
+    parser.add_argument("--mejor", action="store_true",
+                        help="guardar además el mejor modelo del entrenamiento (modelo_mejor), no solo el final")
     parser.add_argument("--nombre", default=None, help="subcarpeta de resultados (por defecto s<semilla>)")
     parser.add_argument("--mostrar", action="store_true", help="enseñar la figura al acabar")
     args = parser.parse_args()
@@ -144,9 +154,9 @@ def main() -> None:
         config["hiperparametros"]["double"] = True
     base = Path(config["resultados"])
     if config["hiperparametros"]["double"]:
-        base = base.parent / f"double_{base.name}"         # results/dqn -> results/double_dqn
+        base = base.parent / f"double_{base.name}"         # results/metodos/dqn -> results/metodos/double_dqn
     nombre = args.nombre or f"s{config['semilla']}"
-    entrenar(config, cargar_config(args.tramo), str(base / nombre), args.mostrar)
+    entrenar(config, cargar_config(args.tramo), str(base / nombre), args.mostrar, mejor=args.mejor)
 
 
 if __name__ == "__main__":

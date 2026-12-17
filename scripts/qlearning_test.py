@@ -10,9 +10,9 @@ que las contiene, el resultado del MÉTODO (media ± desviación entre semillas,
     test_semillas.csv           una fila por semilla de entrenamiento
     test_resumen_semillas.json  media ± desviación entre semillas, y el coste de entrenamiento
 
-Uso:  python scripts/qlearning_test.py --carpeta results/qlearning/final/a0.05_i5_s0
-      python scripts/qlearning_test.py --carpeta "results/qlearning/final/a0.05_i5_s*"   (las 5 semillas)
-      python scripts/qlearning_test.py --carpeta results/qlearning/final/a0.05_i5_s0 --ver --validacion
+Uso:  python scripts/qlearning_test.py --carpeta results/metodos/qlearning/final/a0.05_i5_s0
+      python scripts/qlearning_test.py --carpeta "results/metodos/qlearning/final/a0.05_i5_s*"   (las 5 semillas)
+      python scripts/qlearning_test.py --carpeta results/metodos/qlearning/final/a0.05_i5_s0 --ver --validacion
 """
 import argparse
 import glob
@@ -41,11 +41,13 @@ def probar(carpeta: str, args) -> dict | None:
         # toman con las de validación, las mismas del test en línea.
         ev["semilla_inicial"] = config_q["test_en_linea"]["semilla_test"]
         nombre_salida = "validacion"
+    if args.mejor:
+        nombre_salida += "_mejor"
 
     env = crear_entorno(config_tramo, observacion="caracteristicas",
                         render_mode="human" if args.ver else None)
     agente = QLearningD(env, config_q, seed=config_q["semilla"])
-    agente.read_model(os.path.join(carpeta, "modelo.npz"))
+    agente.read_model(os.path.join(carpeta, "modelo_mejor.npz" if args.mejor else "modelo.npz"))
 
     episodios = args.episodios or (3 if args.ver else ev["episodios"])
     print(f"\n{nombre_salida.capitalize()} de {carpeta}: {episodios} episodios voraces, "
@@ -83,12 +85,14 @@ def coste(carpeta: str) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Test de Q-learning discretizado.")
-    parser.add_argument("--carpeta", nargs="+", default=["results/qlearning/s0"],
+    parser.add_argument("--carpeta", nargs="+", default=["results/metodos/qlearning/final/a0.05_i5_s0"],
                         help="una o varias carpetas creadas por qlearning_train.py (admite comodines: ..._s*)")
     parser.add_argument("--ver", action="store_true", help="ver al agente conducir (no guarda resultados)")
     parser.add_argument("--episodios", type=int, default=None, help="sustituye a los del YAML del tramo")
     parser.add_argument("--validacion", action="store_true",
                         help="evaluar con las semillas de VALIDACIÓN (para decisiones intermedias) y no con las de test")
+    parser.add_argument("--mejor", action="store_true",
+                        help="probar el mejor modelo (modelo_mejor) y no el final; guarda test_mejor_*")
     args = parser.parse_args()
 
     # Los comodines (*) los expandimos aquí: la consola de Windows no lo hace
@@ -100,7 +104,7 @@ def main() -> None:
         return
 
     # ---------------------------------------------------------- resultado del método (entre semillas)
-    nombre_salida = "validacion" if args.validacion else "test"
+    nombre_salida = ("validacion" if args.validacion else "test") + ("_mejor" if args.mejor else "")
     destino = os.path.commonpath([os.path.abspath(c) for c in carpetas])
     filas = []
     for c, r in zip(carpetas, resumenes):
@@ -137,4 +141,4 @@ def main() -> None:
 if __name__ == "__main__":
     main()
 
-# scripts\qlearning_test.py --carpeta results\qlearning\final\a0.05_i5_s2 --ver --episodios 1
+# scripts\qlearning_test.py --carpeta results\metodos\qlearning\final\a0.05_i5_s2 --ver --episodios 1

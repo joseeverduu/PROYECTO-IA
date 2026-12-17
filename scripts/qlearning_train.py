@@ -1,15 +1,16 @@
 """Entrena Q-learning discretizado en el tramo y guarda todo en una carpeta de resultados.
 
-Guarda en results/qlearning/<nombre>/:
+Guarda en results/metodos/qlearning/<nombre>/:
     modelo.npz      tabla Q (y visitas por estado)
     config.yaml     la configuración exacta usada (para poder testear y reproducir)
     historial.csv   una fila por episodio: retorno, epsilon, meta, ... y el test en línea
     curvas.png      curvas de aprendizaje
     coste.json      minutos, pasos y estados visitados
+    (con --mejor)   intermedios/ con el modelo de cada test en línea, modelo_mejor y mejor.json
 
 Uso:  python scripts/qlearning_train.py                      (configs/qlearning.yaml, semilla del YAML)
       python scripts/qlearning_train.py --seed 1 --mostrar   (otra semilla y enseñar la figura)
-Después:  python scripts/qlearning_test.py --carpeta results/qlearning/s0
+Después:  python scripts/qlearning_test.py --carpeta results/metodos/qlearning/s0
 """
 import argparse
 import copy
@@ -27,23 +28,30 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.agents.qlearning_discreto import QLearningD  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
+from src.evaluacion import guardar_mejor  # noqa: E402
 
 
 def entrenar(config_q: dict, config_tramo: dict, carpeta: str, mostrar: bool = False,
-             barra: bool = True) -> pd.DataFrame:
+             barra: bool = True, mejor: bool = False) -> pd.DataFrame:
     """Entrena con config_q y guarda modelo, configuración, historial y curvas en 'carpeta'."""
     os.makedirs(carpeta, exist_ok=True)
     env = crear_entorno(config_tramo, observacion="caracteristicas")
     agente = QLearningD(env, config_q, seed=config_q["semilla"])
 
+    intermedios = os.path.join(carpeta, "intermedios") if mejor else None
+    if mejor:
+        os.makedirs(intermedios, exist_ok=True)
+
     t0 = time.perf_counter()
-    historial = pd.DataFrame(agente.train(config_q["episodios"], barra=barra))
+    historial = pd.DataFrame(agente.train(config_q["episodios"], barra=barra, intermedios=intermedios))
     minutos = (time.perf_counter() - t0) / 60
 
     agente.save_model(os.path.join(carpeta, "modelo.npz"))
     with open(os.path.join(carpeta, "config.yaml"), "w", encoding="utf-8") as f:
         yaml.safe_dump({"qlearning": config_q, "tramo": config_tramo}, f, allow_unicode=True, sort_keys=False)
     historial.to_csv(os.path.join(carpeta, "historial.csv"), index=False)
+    if mejor:
+        guardar_mejor(historial, carpeta, ".npz")
     visitados, total = agente.estados_visitados()
     with open(os.path.join(carpeta, "coste.json"), "w", encoding="utf-8") as f:   # coste (métrica de la guía)
         json.dump({"minutos": round(minutos, 2), "pasos": int(historial["pasos"].sum()),
@@ -112,7 +120,9 @@ def main() -> None:
     parser.add_argument("--intervalos", type=int, default=None, help="sustituye a los intervalos por característica")
     parser.add_argument("--epsilon-porcentaje", type=float, default=None,
                         help="fracción de los episodios en la que epsilon llega al mínimo (sustituye al YAML)")
-    parser.add_argument("--nombre", default=None, help="carpeta dentro de results/qlearning (por defecto s<semilla>)")
+    parser.add_argument("--mejor", action="store_true",
+                        help="guardar además el mejor modelo del entrenamiento (modelo_mejor), no solo el final")
+    parser.add_argument("--nombre", default=None, help="carpeta dentro de results/metodos/qlearning (por defecto s<semilla>)")
     parser.add_argument("--mostrar", action="store_true", help="enseñar la figura al acabar")
     args = parser.parse_args()
 
@@ -128,7 +138,8 @@ def main() -> None:
     if args.epsilon_porcentaje is not None:
         config_q["hiperparametros"]["epsilon_porcentaje"] = args.epsilon_porcentaje
     nombre = args.nombre or f"s{config_q['semilla']}"
-    entrenar(config_q, cargar_config(args.tramo), os.path.join("results", "qlearning", nombre), args.mostrar)
+    entrenar(config_q, cargar_config(args.tramo), os.path.join("results", "metodos", "qlearning", nombre), args.mostrar,
+             mejor=args.mejor)
 
 
 if __name__ == "__main__":

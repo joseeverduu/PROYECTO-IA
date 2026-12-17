@@ -11,6 +11,8 @@ actualizar, train, test, save_model y read_model. Diferencias respecto a la prá
     contar qué estados se han visitado.
   * El test usa la evaluación común (src/evaluacion.py), igual que los demás agentes.
 """
+import os
+
 import numpy as np
 from tqdm import tqdm
 
@@ -70,9 +72,10 @@ class QLearningD:
         self.q[estado][accion] += self.alpha * (objetivo - self.q[estado][accion])
 
     # ------------------------------------------------------------------ entrenamiento
-    def train(self, total_episodes: int, barra: bool = True) -> list[dict]:
+    def train(self, total_episodes: int, barra: bool = True, intermedios: str | None = None) -> list[dict]:
         """Entrena y devuelve el historial: una fila por episodio (más el test en línea cada N).
-        barra=False quita la barra de progreso (para lanzar muchos entrenamientos en paralelo)."""
+        barra=False quita la barra de progreso (para lanzar muchos entrenamientos en paralelo).
+        intermedios: carpeta donde guardar la tabla en cada test en línea (para elegir luego la mejor)."""
         epsilon_greedy = EpsilonGreedy(self.epsilon_max, self.epsilon_min, total=total_episodes,
                                        percentage_target=self.epsilon_porcentaje,
                                        tipo=self.epsilon_tipo, seed=self.seed)
@@ -102,6 +105,8 @@ class QLearningD:
                 test = {"test_retorno": float(np.mean([f["retorno"] for f in filas])),
                         "test_exito": float(np.mean([f["llega_meta"] for f in filas]))}
                 fila.update(test)
+                if intermedios:
+                    self.save_model(os.path.join(intermedios, f"ep{episodio}.npz"))
             historial.append(fila)
             epsilon_greedy.step()                                       # baja epsilon (por episodio)
             pbar.set_postfix(epsilon=f"{fila['epsilon']:.2f}", retorno=f"{fila['retorno']:.0f}",

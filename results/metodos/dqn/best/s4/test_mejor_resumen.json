@@ -1,0 +1,20 @@
+{
+  "episodios": 100,
+  "retorno_media": 1249.0580000000014,
+  "retorno_std": 81.36222610032216,
+  "tasa_exito": 0.99,
+  "tiempo_meta_media": 8.079191919191919,
+  "tiempo_meta_std": 2.499535179724857,
+  "casillas_media": 102.22,
+  "salidas_pista_media": 0.18,
+  "velocidad_media": 42.55968647439141,
+  "cambios_volante_por_s": 1.0451351975295513,
+  "lateral_rectas": 0.40336587935686113,
+  "motivos_fin": {
+    "meta": 99,
+    "fuera_pista": 1
+  },
+  "q_predicho": 587.0399744820078,
+  "retorno_real": 565.3908322039008,
+  "sobreestimacion": 21.64914227810698
+}

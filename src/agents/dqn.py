@@ -16,6 +16,7 @@ Diferencias con la práctica de clase (sklearn MLPRegressor): PyTorch, CNN para 
 pérdida de Huber, recorte del gradiente, distinción terminated/truncated y Double DQN.
 """
 import copy
+import os
 
 import numpy as np
 import torch
@@ -104,9 +105,10 @@ class DQN:
         return float(perdida.item()), float(q.mean().item())
 
     # ------------------------------------------------------------------ entrenamiento
-    def train(self, total_pasos: int, barra: bool = True) -> list[dict]:
+    def train(self, total_pasos: int, barra: bool = True, intermedios: str | None = None) -> list[dict]:
         """Entrena durante 'total_pasos' pasos (acaba el episodio en curso) y devuelve el historial:
-        una fila por episodio, con el test en línea en la fila del episodio en que toca."""
+        una fila por episodio, con el test en línea en la fila del episodio en que toca.
+        intermedios: carpeta donde guardar la red en cada test en línea (para elegir luego la mejor)."""
         epsilon = EpsilonGreedy(self.epsilon_max, self.epsilon_min, total=total_pasos,
                                 percentage_target=self.epsilon_porcentaje, tipo=self.epsilon_tipo, seed=self.seed)
         espacio = self.env.observation_space
@@ -148,6 +150,8 @@ class DQN:
                 test = self.test_en_linea()
                 fila.update(test)
                 proximo_test += self.test_cada
+                if intermedios:
+                    self.save_model(os.path.join(intermedios, f"ep{episodio}.pt"))
             historial.append(fila)
             pbar.update(info["pasos"])
             pbar.set_postfix(eps=f"{epsilon.epsilon:.2f}", ret=f"{fila['retorno']:.0f}",

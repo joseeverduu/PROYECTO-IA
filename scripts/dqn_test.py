@@ -7,9 +7,9 @@ juega los episodios de test (semillas de configs/tramo.yaml, las mismas que todo
 Con VARIAS carpetas (distintas semillas de entrenamiento) guarda además, en la carpeta que las contiene,
 el resultado del MÉTODO (media ± desviación entre semillas): test_semillas.csv y test_resumen_semillas.json.
 
-Uso:  python scripts/dqn_test.py --carpeta results/dqn_mlp/s0
-      python scripts/dqn_test.py --carpeta "results/dqn_mlp/final/s*"          (todas las semillas)
-      python scripts/dqn_test.py --carpeta results/dqn_mlp/s0 --ver --validacion  (verlo conducir)
+Uso:  python scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/final/s0
+      python scripts/dqn_test.py --carpeta "results/metodos/dqn_mlp/final/s*"          (todas las semillas)
+      python scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/final/s0 --ver --validacion  (verlo conducir)
 """
 import argparse
 import glob
@@ -36,13 +36,15 @@ def probar(carpeta: str, args) -> tuple[dict | None, str]:
     if args.validacion:
         ev["semilla_inicial"] = config_dqn["test_en_linea"]["semilla_test"]
         nombre_salida = "validacion"
+    if args.mejor:
+        nombre_salida += "_mejor"
     if not torch.cuda.is_available():
         config_dqn["dispositivo"] = "cpu"
 
     env = crear_entorno(config_tramo, observacion=config_dqn["observacion"],
                         render_mode="human" if args.ver else None)
     agente = DQN(env, config_dqn, seed=config_dqn["semilla"])
-    agente.read_model(os.path.join(carpeta, "modelo.pt"))
+    agente.read_model(os.path.join(carpeta, "modelo_mejor.pt" if args.mejor else "modelo.pt"))
 
     episodios = args.episodios or (3 if args.ver else ev["episodios"])
     print(f"\n{nombre_salida.capitalize()} de {carpeta} ({metodo}): {episodios} episodios voraces, "
@@ -65,12 +67,14 @@ def probar(carpeta: str, args) -> tuple[dict | None, str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Test de DQN / DQN-MLP / Double DQN.")
-    parser.add_argument("--carpeta", nargs="+", default=["results/dqn_mlp/s0"],
+    parser.add_argument("--carpeta", nargs="+", default=["results/metodos/dqn_mlp/final/s0"],
                         help="una o varias carpetas creadas por dqn_train.py (admite comodines: .../s*)")
     parser.add_argument("--ver", action="store_true", help="ver al agente conducir (no guarda resultados)")
     parser.add_argument("--episodios", type=int, default=None, help="sustituye a los del YAML del tramo")
     parser.add_argument("--validacion", action="store_true",
                         help="evaluar con las semillas de VALIDACIÓN (decisiones intermedias) y no con las de test")
+    parser.add_argument("--mejor", action="store_true",
+                        help="probar el mejor modelo (modelo_mejor) y no el final; guarda test_mejor_*")
     args = parser.parse_args()
 
     carpetas = sorted({c for patron in args.carpeta for c in (glob.glob(patron) or [patron])})
@@ -80,7 +84,7 @@ def main() -> None:
             print(f"\nResultados guardados en {carpetas[0]}/")
         return
     resumenes = [r for r, _ in resultados]
-    guardar_resumen_metodo(resultados[0][1], carpetas, resumenes, "validacion" if args.validacion else "test",
+    guardar_resumen_metodo(resultados[0][1], carpetas, resumenes, ("validacion" if args.validacion else "test") + ("_mejor" if args.mejor else ""),
                            metricas_extra=("q_predicho", "retorno_real", "sobreestimacion"))
 
 
@@ -88,4 +92,4 @@ if __name__ == "__main__":
     main()
 
 
-# scripts\dqn_test.py --carpeta results\dqn_mlp\piloto2_s0 --ver --validacion --episodios 2
+# scripts\dqn_test.py --carpeta results\metodos\dqn_mlp\pilotos\piloto2_s0 --ver --validacion --episodios 2
