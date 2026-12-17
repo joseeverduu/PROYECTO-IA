@@ -3,7 +3,7 @@
 # El tramo, la recompensa y la evaluación final están en configs/tramo.yaml.
 
 observacion: caracteristicas
-resultados: results/dqn_mlp     # carpeta base de resultados (con --double: results/double_dqn_mlp)
+resultados: results/metodos/dqn_mlp     # carpeta base de resultados (con --double: results/metodos/double_dqn_mlp)
 dispositivo: cpu                # red pequeña: en CPU va igual o más rápido que en GPU (y deja la GPU libre)
 hilos_cpu: 1                    # 1 hilo por entrenamiento: así se pueden lanzar varios en paralelo
 semilla: 0

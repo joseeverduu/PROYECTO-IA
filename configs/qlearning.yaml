@@ -6,7 +6,7 @@ episodios: 15000              # presupuesto fijado con los pilotos de 3.000, 10.
                               # el éxito medio sube hasta ~15.000 y después solo oscila (meseta)
 
 hiperparametros:
-  alpha: 0.05                 # tasa de aprendizaje (elegida con el barrido 5x5x3 semillas: results/qlearning/barrido)
+  alpha: 0.05                 # tasa de aprendizaje (elegida con el barrido 5x5x3 semillas: results/metodos/qlearning/barrido)
   gamma: 0.99                 # factor de descuento
   epsilon_max: 1.0            # exploración al principio
   epsilon_min: 0.05           # exploración mínima

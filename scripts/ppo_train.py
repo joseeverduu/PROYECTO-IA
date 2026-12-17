@@ -1,6 +1,6 @@
 """Entrena PPO en el tramo y guarda todo en una carpeta de resultados (igual que dqn_train.py).
 
-Guarda en <resultados del YAML>/<nombre>/ (p. ej. results/ppo/s0):
+Guarda en <resultados del YAML>/<nombre>/ (p. ej. results/metodos/ppo/s0):
     modelo.pt       pesos de la red (política + valor)
     config.yaml     la configuración exacta usada
     historial.csv   una fila por episodio terminado (de cualquiera de los entornos) y el test en línea
@@ -8,8 +8,8 @@ Guarda en <resultados del YAML>/<nombre>/ (p. ej. results/ppo/s0):
     coste.json      minutos, pasos, episodios y hardware
 
 Uso:  python scripts/ppo_train.py --config configs/ppo.yaml
-      python scripts/ppo_train.py --config configs/ppo.yaml --seed 1 --pasos 1000000 --nombre piloto_s1
-Después:  python scripts/ppo_test.py --carpeta results/ppo/s0
+      python scripts/ppo_train.py --config configs/ppo.yaml --seed 1 --pasos 1000000 --nombre pilotos/piloto_s1
+Después:  python scripts/ppo_test.py --carpeta results/metodos/ppo/s0
 """
 import argparse
 import copy

@@ -18,8 +18,8 @@ Las reglas están en la sección 'metricas' del YAML y se fijaron antes del barr
 Entrenamientos en paralelo (un proceso por entrenamiento, 1 núcleo cada uno). Es reanudable: si se
 corta, al volver a lanzarlo se salta los entrenamientos ya terminados.
 
-Guarda en results/dqn_mlp/barrido/:
-    lr<lr>_c<objetivo_cada>_s<semilla>/   cada entrenamiento (modelo, historial, curvas, log...)
+Guarda en results/metodos/dqn_mlp/barrido/:
+    combinaciones/lr<lr>_c<objetivo_cada>_s<semilla>/   cada entrenamiento (historial, curvas, log...)
     runs.csv               una fila por entrenamiento
     configuraciones.csv    una fila por combinación (media y desviación de sus semillas), ordenada
     barrido.png            nota de éxito y de retorno frente a cada valor barrido
@@ -101,7 +101,7 @@ def metricas_run(historial: pd.DataFrame, total_pasos: int, m: dict) -> dict:
 def analizar(carpeta_barrido: Path, base: dict) -> pd.DataFrame | None:
     m = base["metricas"]
     filas, curvas = [], {}
-    for carpeta in sorted(carpeta_barrido.iterdir()):
+    for carpeta in sorted((carpeta_barrido / "combinaciones").glob("*")):
         if not (carpeta.is_dir() and terminado(carpeta)):
             continue
         with open(carpeta / "config.yaml", encoding="utf-8") as fh:
@@ -233,7 +233,7 @@ def main() -> None:
     parser.add_argument("--semillas", type=int, nargs="+", default=SEMILLAS)
     parser.add_argument("--pasos", type=int, default=None, help="sustituye a los del YAML (solo para pruebas)")
     parser.add_argument("--procesos", type=int, default=10, help="entrenamientos a la vez (1 núcleo cada uno)")
-    parser.add_argument("--carpeta", default="results/dqn_mlp/barrido")
+    parser.add_argument("--carpeta", default="results/metodos/dqn_mlp/barrido")
     parser.add_argument("--solo-analizar", action="store_true", help="no entrena: solo tablas y figuras")
     args = parser.parse_args()
 
@@ -258,7 +258,7 @@ def main() -> None:
                 else:
                     c["hiperparametros"]["objetivo_cada"] = int(v)
                 h = c["hiperparametros"]
-                carpeta = carpeta_barrido / nombre_run(h["lr"], h["objetivo_cada"], semilla)
+                carpeta = carpeta_barrido / "combinaciones" / nombre_run(h["lr"], h["objetivo_cada"], semilla)
                 if not terminado(carpeta):
                     pendientes.append((c, config_tramo, str(carpeta)))
         total = len(valores) * len(args.semillas)

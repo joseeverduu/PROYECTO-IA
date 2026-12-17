@@ -5,9 +5,9 @@ Para cada carpeta creada por ppo_train.py carga la red y la configuración, jueg
 probable, y guarda test_episodios.csv y test_resumen.json. Con VARIAS carpetas (distintas semillas de
 entrenamiento) guarda además el resultado del método: test_semillas.csv y test_resumen_semillas.json.
 
-Uso:  python scripts/ppo_test.py --carpeta results/ppo/s0
-      python scripts/ppo_test.py --carpeta "results/ppo/final/s*"             (todas las semillas)
-      python scripts/ppo_test.py --carpeta results/ppo/s0 --ver --validacion   (verlo conducir)
+Uso:  python scripts/ppo_test.py --carpeta results/metodos/ppo/final/s0
+      python scripts/ppo_test.py --carpeta "results/metodos/ppo/final/s*"             (todas las semillas)
+      python scripts/ppo_test.py --carpeta results/metodos/ppo/final/s0 --ver --validacion   (verlo conducir)
 """
 import argparse
 import glob
@@ -58,7 +58,7 @@ def probar(carpeta: str, args) -> dict | None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Test de PPO.")
-    parser.add_argument("--carpeta", nargs="+", default=["results/ppo/s0"],
+    parser.add_argument("--carpeta", nargs="+", default=["results/metodos/ppo/final/s0"],
                         help="una o varias carpetas creadas por ppo_train.py (admite comodines: .../s*)")
     parser.add_argument("--ver", action="store_true", help="ver al agente conducir (no guarda resultados)")
     parser.add_argument("--episodios", type=int, default=None, help="sustituye a los del YAML del tramo")

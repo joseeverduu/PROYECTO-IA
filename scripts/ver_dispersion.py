@@ -11,7 +11,7 @@ Si las desviaciones siguen siendo > 0 en las curvas, cada salida da una entrada 
 Guarda la figura en results/salidas/dispersion_salidas.png.
 
 Uso:  python scripts/ver_dispersion.py                                   (solo el heurístico)
-      python scripts/ver_dispersion.py --qlearning results/qlearning/s0_20k   (+ un Q-learning entrenado)
+      python scripts/ver_dispersion.py --qlearning results/metodos/qlearning/pilotos/s0_20k   (+ un Q-learning entrenado)
 """
 import argparse
 import os

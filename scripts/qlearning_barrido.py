@@ -14,8 +14,8 @@ fijaron ANTES de lanzar el barrido.
 Los entrenamientos se lanzan en paralelo (un proceso por entrenamiento, cada uno usa 1 núcleo).
 Es reanudable: si se corta, al volver a lanzarlo se salta los entrenamientos ya terminados.
 
-Guarda en results/qlearning/barrido/:
-    a<alpha>_i<intervalos>_s<semilla>/   cada entrenamiento (modelo, historial, curvas, log...)
+Guarda en results/metodos/qlearning/barrido/:
+    combinaciones/a<alpha>_i<intervalos>_s<semilla>/   cada entrenamiento (historial, curvas, log...)
     runs.csv              una fila por entrenamiento
     configuraciones.csv   una fila por combinación (media y desviación de sus semillas), ordenada
     mapas_calor.png       nota de éxito, nota de retorno y episodios hasta el umbral
@@ -97,7 +97,7 @@ def metricas_run(historial: pd.DataFrame, m: dict) -> dict:
 
 def analizar(carpeta_barrido: Path, m: dict) -> pd.DataFrame | None:
     filas, curvas = [], {}
-    for carpeta in sorted(carpeta_barrido.iterdir()):
+    for carpeta in sorted((carpeta_barrido / "combinaciones").glob("*")):
         if not (carpeta.is_dir() and terminado(carpeta)):
             continue
         with open(carpeta / "config.yaml", encoding="utf-8") as fh:
@@ -253,7 +253,7 @@ def main() -> None:
     parser.add_argument("--semillas", type=int, nargs="+", default=SEMILLAS)
     parser.add_argument("--episodios", type=int, default=None, help="sustituye a los del YAML (solo para pruebas)")
     parser.add_argument("--procesos", type=int, default=10, help="entrenamientos a la vez (1 núcleo cada uno)")
-    parser.add_argument("--carpeta", default="results/qlearning/barrido")
+    parser.add_argument("--carpeta", default="results/metodos/qlearning/barrido")
     parser.add_argument("--solo-analizar", action="store_true", help="no entrena: solo tablas y figuras")
     args = parser.parse_args()
 
@@ -272,7 +272,7 @@ def main() -> None:
         for semilla in args.semillas:
             for n in args.intervalos:
                 for a in args.alphas:
-                    carpeta = carpeta_barrido / nombre_run(a, n, semilla)
+                    carpeta = carpeta_barrido / "combinaciones" / nombre_run(a, n, semilla)
                     if terminado(carpeta):
                         continue
                     cq = copy.deepcopy(base_q)

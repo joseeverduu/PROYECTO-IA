@@ -3,7 +3,7 @@
 # El tramo, la recompensa y la evaluación final están en configs/tramo.yaml.
 
 observacion: imagen
-resultados: results/dqn         # carpeta base de resultados (con --double: results/double_dqn)
+resultados: results/metodos/dqn         # carpeta base de resultados (con --double: results/metodos/double_dqn)
 dispositivo: cuda               # la CNN va mucho más rápida en la GPU
 hilos_cpu: 1
 semilla: 0

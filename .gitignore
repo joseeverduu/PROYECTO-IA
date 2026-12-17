@@ -5,18 +5,24 @@
 __pycache__/
 *.pyc
 
-# Modelos entrenados y vídeos (pesados; los modelos finales pequeños se añaden a mano)
-models/*.pt
+# Vídeos (pesados)
 videos/
-results/qlearning/barrido/*/modelo.npz
-results/qlearning/barrido/*/curvas.png
 
-# Modelos con imagen (6,8 MB cada uno; los 22 suman ~150 MB): solo se suben los que hacen falta para
+# Entrenamientos de los barridos: ni modelos ni las 75 curvas de Q-learning (se regeneran; sus CSV sí están)
+results/metodos/*/barrido/combinaciones/*/modelo.*
+results/metodos/qlearning/barrido/combinaciones/*/curvas.png
+
+# Modelos intermedios de cada entreno (de ahí sale el mejor): ~1,4 GB
+intermedios/
+
+# Modelos con imagen (6,8 MB cada uno): solo se suben los que hacen falta para
 # repetir la generalización (PPO s0-s2) y ver conducir a un agente de cada método (s2). El resto se
 # regenera entrenando; los resultados en crudo (CSV y JSON) de TODAS las ejecuciones sí están.
-results/dqn/**/modelo.pt
-results/double_dqn/**/modelo.pt
-results/ppo/**/modelo.pt
-!results/dqn/final/s2/modelo.pt
-!results/double_dqn/final/s2/modelo.pt
-!results/ppo/final/s[0-2]/modelo.pt
+results/metodos/dqn/**/modelo.pt
+results/metodos/double_dqn/**/modelo.pt
+results/metodos/ppo/**/modelo.pt
+!results/metodos/dqn/final/s2/modelo.pt
+results/metodos/dqn/**/modelo_mejor.pt
+!results/metodos/dqn/best/s2/modelo_mejor.pt
+!results/metodos/double_dqn/final/s2/modelo.pt
+!results/metodos/ppo/final/s[0-2]/modelo.pt

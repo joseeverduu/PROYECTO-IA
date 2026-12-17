@@ -3,7 +3,7 @@
 # entrada; no se barren (declarado). El tramo, la recompensa y la evaluación están en configs/tramo.yaml.
 
 observacion: imagen
-resultados: results/ppo
+resultados: results/metodos/ppo
 dispositivo: cuda
 hilos_cpu: 1
 semilla: 0
