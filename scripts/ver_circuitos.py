@@ -15,7 +15,7 @@ Modos de uso (con el entorno virtual activado, desde la carpeta del repositorio)
 Colores: gris = recta · azul = curva a la izquierda · rojo = curva a la derecha.
 El coche avanza en el sentido de las casillas crecientes (0, 1, 2, ...).
 En el modo detalle, la terminal lista cada curva con sus casillas y su ángulo de giro.
-Añade --guardar para guardar la figura como PNG en la carpeta results/circuitos/.
+Añade --guardar para guardar la figura como PNG en la carpeta results/figuras/anexo/.
 """
 import argparse
 import os
@@ -150,7 +150,7 @@ def detalle(seed: int, inicio, meta, guardar: bool):
 
 def _mostrar(fig, guardar, nombre):
     if guardar:
-        carpeta = os.path.join("results", "circuitos")
+        carpeta = os.path.join("results", "figuras", "anexo")
         os.makedirs(carpeta, exist_ok=True)
         ruta = os.path.join(carpeta, nombre)
         fig.savefig(ruta, dpi=110)
@@ -164,7 +164,7 @@ def main():
     parser.add_argument("--seed", type=int, default=None, help="ver un circuito en detalle")
     parser.add_argument("--inicio", type=int, default=None, help="casilla de inicio K del tramo")
     parser.add_argument("--meta", type=int, default=None, help="casilla de meta M del tramo")
-    parser.add_argument("--guardar", action="store_true", help="guardar la figura en results/circuitos/")
+    parser.add_argument("--guardar", action="store_true", help="guardar la figura en results/figuras/anexo/")
     args = parser.parse_args()
 
     if args.seed is None:
