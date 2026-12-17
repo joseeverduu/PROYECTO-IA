@@ -17,8 +17,6 @@ aprendizaje por refuerzo:
 
 📄 **Memoria:** [`memoria/memoria.pdf`](memoria/memoria.pdf)
 
-![Recorrido de cada método](results/figuras/3_mejor_modelo/F9_recorrido.png)
-
 ## Instalación
 
 Probado en Windows 11 con Python 3.12.
