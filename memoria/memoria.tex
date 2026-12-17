@@ -1,0 +1,534 @@
+% =====================================================================================
+% Memoria del proyecto: CarRacing-v3 con aprendizaje por refuerzo
+% Compilar desde la carpeta memoria/:  latexmk -pdf memoria.tex
+%
+% Límite: 6 páginas de cuerpo (apartados 1 a 8). Portada, referencias y anexos NO cuentan.
+% Presupuesto orientativo por apartado (suma 6):
+%   1 Introducción 0,4 · 2 Entorno y MDP 0,8 · 3 Métodos 1,0 · 4 Diseño experimental 0,7
+%   5 Resultados 2,2 · 6 Discusión 0,6 · 7 Conclusiones 0,2 · 8 Uso de IA 0,1
+%
+% \pendiente{...} saca en ROJO lo que falta por escribir. Bórralo al redactar cada parte.
+% Las líneas que empiezan por % son notas para ti: no salen en el PDF.
+% Las figuras y tablas se leen de ../results/figuras: si se regeneran, la memoria se actualiza sola.
+% =====================================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[spanish,es-noquoting,es-tabla,es-nodecimaldot]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}   % ancho de texto = 16 cm, el de las figuras (6,3 pulgadas)
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+% Colores: los de los métodos en las figuras y uno para la portada
+\definecolor{azulportada}{HTML}{1B3A5C}
+\definecolor{gris}{HTML}{5F6B7A}
+\definecolor{cqlearn}{HTML}{F2A600}
+\definecolor{cmlp}{HTML}{008A17}
+\definecolor{cdqn}{HTML}{00B894}
+\definecolor{cdouble}{HTML}{EC4647}
+\definecolor{cppo}{HTML}{257DE0}
+
+\graphicspath{{../results/figuras/}}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\pendiente}[1]{\textcolor{red}{[#1]}}
+\newcommand{\repo}{https://github.com/joseeverduu/PROYECTO-IA}
+
+\begin{document}
+
+% ===================================================================================== PORTADA
+\begin{titlepage}
+  % Banda superior, franja con los colores de los métodos (los de las figuras) y recorrido de PPO.
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[azulportada] (current page.north west) rectangle ([yshift=-3.2cm]current page.north east);
+    \node[anchor=north west, text=white, align=left, font=\large]
+      at ([xshift=2.5cm, yshift=-1.1cm]current page.north west)
+      {Introducción a la Inteligencia Artificial\\[2pt]
+       {\normalsize Grado en Ciencia de Datos e Inteligencia Artificial · Universidad Miguel Hernández}};
+    \foreach \metodo [count=\i] in {cqlearn, cmlp, cdqn, cdouble, cppo}
+      \fill[\metodo] ([xshift=(\i-1)*4.2cm, yshift=-3.2cm]current page.north west)
+        rectangle ([xshift=\i*4.2cm, yshift=-3.55cm]current page.north west);
+  \end{tikzpicture}
+
+  \vspace*{3.4cm}
+  \raggedright
+  {\color{gris}\large\scshape Proyecto final · Aprendizaje por refuerzo\par}
+  \vspace{0.4cm}
+  {\fontsize{28}{34}\selectfont\bfseries Aprender a conducir\\ un tramo de CarRacing\par}
+  \vspace{0.25cm}
+  {\fontsize{18}{22}\selectfont\color{azulportada} de la tabla a la imagen\par}
+  \vspace{0.5cm}
+  {\large Q-learning, DQN-MLP, DQN, Double DQN y PPO en CarRacing-v3\par}
+
+  \vfill
+  \begin{center}
+    \includegraphics[width=0.62\textwidth, trim=211 30 56 178, clip]{3_mejor_modelo/F9_recorrido.png}\\[2pt]
+    {\small\color{gris}Recorrido del agente PPO en el tramo, coloreado por la velocidad (amarillo: más rápido).}
+  \end{center}
+  \vfill
+
+  {\color{azulportada}\rule{\textwidth}{1.2pt}\par}
+  \vspace{0.3cm}
+  {\Large\bfseries Jose Verdú Pascual}\hfill{\large Curso 2026/27\par}
+  \vspace{4pt}
+  {\color{gris}Repositorio: \url{\repo}}\hfill{\color{gris}18 de diciembre de 2026\par}
+\end{titlepage}
+
+% ===================================================================================== 1
+\section{Introducción}
+% ~0,4 páginas. Qué problema es y por qué te interesa (la guía pide las dos cosas).
+%  - Conducir un coche desde la imagen: problema de decisión secuencial con estado continuo.
+%  - Por qué un TRAMO y no la vuelta entera: entrenar barato y comparar métodos con rigor.
+%  - Qué se compara: tabular (Q-learning) frente a redes (DQN-MLP, DQN, Double DQN, PPO), y
+%    ver 4 características frente a ver la imagen.
+%  - Adelanta en una frase la estructura (modelo final, mejor modelo y generalización).
+Este trabajo se basa en un coche del entorno CarRacing de Gymnasium \cite{towers2024gymnasium} que debe
+aprender a recorrer con éxito, hasta la meta, un tramo concreto de un circuito con cinco curvas: dos eses y una
+horquilla. El circuito es siempre el mismo, así que el entorno sería determinista; la aleatoriedad viene dada
+por la posición del coche en la salida (ángulo y desplazamiento lateral).
+
+Me interesaba el problema no solo por mi gusto personal por el automovilismo, sino porque quería poder
+contrastar con datos qué método iba a ser más eficiente para corregir y llegar a meta, cuál era el más
+«seguro» y cuál corría más. Usamos acciones discretas, no continuas, por la complejidad y para que el trabajo
+vaya acorde con el contenido visto en clase. Elegimos un tramo, y no la vuelta entera, por dos motivos: en
+Gymnasium los circuitos empiezan casi siempre con una recta larga, sin curvas, y preferíamos forzar un tramo
+con curvas difíciles, como la horquilla, en el que la aleatoriedad fuese la posición de salida más que el
+cambio de circuito; y con la vuelta entera los episodios eran mucho más largos y el coste computacional de
+los entrenamientos subía mucho.
+
+Proponemos una comparación de métodos «en escalera»: en cada escalón cambiamos una sola cosa del método para
+responder a preguntas como «¿qué cambia al pasar de una tabla a una red neuronal?». Comparamos Q-learning
+(tabla con las 4 características discretizadas), DQN-MLP (red con las mismas características, sin
+discretizar), DQN (red convolucional que ve la imagen) y PPO (actor-crítico en política, también con
+imagen). Como ampliación, comparamos Double DQN con DQN (el papel que juega la red que decide la acción) y
+estudiamos la generalización en circuitos completos que los agentes no han visto. Compararemos los métodos
+en su momento final del entrenamiento, después en su mejor momento, y los extrapolaremos a circuitos nunca
+antes vistos.
+
+% ===================================================================================== 2
+\section{Entorno y formulación como MDP}
+% ~0,8 páginas. Figura del circuito seleccionado aquí.
+%  Entorno: CarRacing-v3 (Gymnasium), versión DISCRETA. Circuito de la semilla 1002 (275 casillas),
+%  tramo de la casilla 105 a la 207 = 103 casillas con 5 curvas (C5-C9: dos eses y una horquilla).
+%  Salida: parado en la casilla 105, desplazado hasta ±0,3 semianchos y girado hasta ±6°
+%  (sin esto el entorno sería determinista y el test no mediría robustez).
+%
+%  Estados (dos versiones):
+%   - 4 características: lateral (distancia al centro / semiancho), error de rumbo (rad), velocidad,
+%     curvatura de las 10 casillas siguientes. Q-learning y DQN-MLP.
+%   - Imagen: 4 imágenes 84x84 en gris apiladas. DQN, Double DQN y PPO.
+%  Acciones: 5 (nada, izquierda, derecha, gas, freno). Cada acción dura 4 frames (0,08 s).
+%  Recompensa (por frame, opción mixta C): -0,1 por frame; +10 por casilla nueva del tramo;
+%   -2 por frame con las 4 ruedas fuera; -100 si pasa 1,5 s seguidos fuera; +300 al llegar a meta.
+%  Fin: meta con al menos el 90 % de las casillas pisadas (si no, "meta sin mínimo", no cuenta);
+%   1,5 s fuera de pista. Truncamiento: 500 pasos (40 s, ~3 veces lo que tarda el heurístico).
+%  gamma = 0,99. Discretización (Q-learning): 5 intervalos por característica -> 5^4 = 625 estados.
+Usamos CarRacing-v3 de Gymnasium en su versión de acciones discretas. Tras observar diferentes circuitos, las
+curvas de mayor interés fueron las del circuito generado con la semilla 1002 (275 casillas), que recortamos
+de la casilla 105 a la 207: 103 casillas con 5 curvas (figura~\ref{fig:circuito}). El coche sale parado en la
+casilla 105, desplazado al azar hasta $\pm0{,}3$ semianchos de pista y girado hasta $\pm6^\circ$.
+
+\textbf{Estados.} Q-learning y DQN-MLP reciben un vector de 4 características: velocidad, rumbo (ángulo entre
+el coche y la pista), posición lateral (distancia al centro entre el semiancho) y curvatura de las 10
+casillas siguientes. Q-learning las discretiza en 5 intervalos cada una, $5^4=625$ estados. DQN, Double DQN y
+PPO reciben la imagen: las 4 últimas imágenes de $84\times84$ en gris, apiladas para que se vea el movimiento.
+
+\textbf{Acciones.} Cinco: nada, izquierda, derecha, gas y freno. Al ser discretas, no se puede frenar y girar
+a la vez. Cada acción se repite durante 4 frames (0,08~s).
+
+\textbf{Recompensa.} Sustituimos la del entorno por una propia, que se suma en cada frame: $-0{,}1$ por frame
+(el tiempo cuesta), $+10$ por cada casilla nueva del tramo, $-2$ por frame con las 4 ruedas fuera de la
+pista, $-100$ si pasa 1,5~s seguidos fuera y $+300$ al llegar a la meta.
+
+\textbf{Fin del episodio.} Termina al llegar a la meta, que solo cuenta como éxito si se ha pisado al menos el
+90~\% de las casillas, o tras 1,5~s seguidos fuera de la pista. Se trunca a los 500 pasos (40~s, unas tres
+veces lo que tarda el heurístico). El factor de descuento es $\gamma=0{,}99$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth,trim=8 168 23 149,clip]{1_entorno_y_diseno/circuito_selec.png}
+  \caption{Circuito de la semilla 1002 (275 casillas) y tramo elegido: de la casilla 105 a la 207, 103 casillas
+  con 5 curvas (C5--C9).}
+  \label{fig:circuito}
+\end{figure}
+
+% ===================================================================================== 3
+\section{Métodos}
+% ~1 página. Por cada método: qué es, en qué se diferencia, cómo está implementado y por qué.
+% Lo visto en clase, breve; Double DQN algo más (cita su fuente).
+\subsection{Referencias de comparación}
+% Aleatorio (0 % de éxito) y controlador heurístico con las 4 características (97 %).
+Dos agentes que no aprenden nos sirven de guía para comparar. El aleatorio elige acciones al azar: depende de
+la «suerte» y nunca completa el tramo (0~\% de éxito). El heurístico sigue reglas fijas sobre las 4
+características, válidas en cualquier circuito: si va rápido para lo que viene, frena; si se va a salir,
+corrige; si no, acelera. Completa el 97~\% del test.
+
+\subsection{Q-learning con discretización}
+% Tabla 625 x 5, épsilon-voraz lineal 1 -> 0,05 en el episodio 5.000 de 15.000. Basado en la práctica
+% de clase (adaptado). Cita: Watkins y Dayan \cite{watkins1992}, Sutton y Barto \cite{sutton2018}.
+Q-learning \cite{watkins1992,sutton2018} usa una tabla de $625\times5$ (5 intervalos por característica,
+elegidos con el barrido) y, tras cada paso, actualiza solo la casilla visitada, con $\alpha=0{,}05$:
+\[ Q(s,a) \leftarrow Q(s,a) + \alpha\,\big[\,r + \gamma \max_{a'} Q(s',a') - Q(s,a)\,\big]. \]
+Explora con una política $\varepsilon$-voraz, con $\varepsilon$ bajando linealmente de 1 a 0,05 en los
+primeros 5.000 de los 15.000 episodios.
+
+\subsection{DQN con características (DQN-MLP) y con imagen}
+% Mismo algoritmo, dos redes: MLP 128-128 para las 4 características; red convolucional de Mnih
+% para la imagen. Memoria de repetición y red objetivo \cite{mnih2015}. Lote 64 (MLP) y 32 (imagen).
+DQN \cite{mnih2015} sustituye la tabla por una red que estima $Q(s,a)$ de las 5 acciones a la vez. En
+DQN-MLP es un perceptrón de dos capas de 128 neuronas sobre las 4 características, sin discretizar; en DQN,
+la red convolucional de Mnih et al. sobre las 4 últimas imágenes. Se apoya en dos redes: una congelada
+($Q^-$), que dice cuánto debería valer el objetivo $r+\gamma\max_{a'}Q^-(s',a')$, y otra que va aprendiendo y
+se copia en la primera cada 1.000 pasos en DQN-MLP (elegido con el barrido) y 5.000 en DQN. Aprende de lotes
+aleatorios (64 y 32) de una memoria con las últimas 100.000 transiciones y explora con
+$\varepsilon$-voraz.
+
+\subsection{Double DQN}
+% Una sola línea cambia: la red online elige la acción y la objetivo la evalúa \cite{vanhasselt2016}.
+% Motivo: reducir la sobreestimación de Q.
+En DQN la red congelada hace dos cosas en el objetivo: elige la mejor acción de $s'$ (el máximo) y la evalúa.
+Como el máximo de unos valores con ruido tiende a quedarse con los sobrestimados, DQN sobreestima $Q$. Double
+DQN \cite{vanhasselt2016} solo cambia el papel de la red congelada: la red que aprende elige la acción y la
+congelada la evalúa, $r+\gamma\,Q^-\big(s',\arg\max_{a'}Q(s',a')\big)$. Todo lo demás es igual que en DQN con
+imagen.
+
+\subsection{PPO}
+% Actor-crítico sobre la imagen, política estocástica, ventaja con GAE \cite{schulman2016gae},
+% objetivo recortado \cite{schulman2017ppo}. 8 entornos en paralelo x 128 pasos. Diferencia clave con
+% DQN: aprende la política directamente, sin memoria de repetición, y explora con su propia política.
+% Hiperparámetros de la bibliografía \cite{schulman2017ppo,huang2022cleanrl}; recompensa / 100 (propio).
+PPO \cite{schulman2017ppo} es un método en política (\emph{on-policy}): solo aprende de lo que acaba de jugar
+con su política actual y después lo descarta, mientras que DQN aprende de transiciones antiguas de la memoria
+(\emph{off-policy}). Es un actor-crítico: la red convolucional tiene dos salidas, el actor, con la
+probabilidad de cada acción, y el crítico, que estima $V(s)$. Es estocástico: al entrenar sortea la acción
+según esas probabilidades, y en el test elige la más probable. Juega 128 pasos en 8 entornos a la vez,
+calcula la ventaja con GAE \cite{schulman2016gae} y limita con el recorte (\emph{clip}) cuánto puede cambiar
+la política en cada actualización, para que una tanda con malas decisiones no estropee la red. Los
+hiperparámetros son los de la bibliografía \cite{schulman2017ppo,huang2022cleanrl}; por decisión propia, la
+recompensa se divide entre 100 solo para aprender, porque sin escalar no aprendía.
+
+% ===================================================================================== 4
+\section{Diseño experimental}\label{sec:diseno}
+% ~0,7 páginas. La guía insiste en: mismo trato a todos, semillas, barrido, criterio fijado ANTES.
+%  Semillas: entreno 0-4 (5 agentes por método); validación 20000-20009 (test en línea durante el
+%  entreno y elección); test 10000-10099 (100 episodios, una sola vez, política voraz);
+%  circuitos nuevos 5000-5049.
+%  Presupuesto (fijado con pilotos): Q-learning 15.000 episodios (~4M pasos); DQN-MLP 1,25M;
+%  DQN, Double DQN y PPO 1M pasos.
+%  Barridos: Q-learning rejilla 5x5 (alpha x intervalos), DQN-MLP uno a uno (lr y copia de la red),
+%  3 semillas cada combinación; nota = éxito medio del test en línea en el último 20 % (fijada antes).
+%  DQN y PPO con imagen: valores de la bibliografía, sin barrido (coste), con comprobación (anexo A1).
+%  Hiperparámetros elegidos y su origen: tabla del anexo (\ref{tab:hiper}); cítala en el texto.
+%  Barridos: Q-learning en la figura de este apartado; DQN-MLP en el anexo (cítala en el texto).
+%  Métricas: éxito, retorno, tiempo, eficiencia (pasos hasta el 50 % de éxito), coste.
+%  Dos puntos de vista: (1) modelo FINAL, criterio inicial; (2) MEJOR modelo: mayor éxito medio en
+%  5 tests en línea seguidos (validación), añadido DESPUÉS de ver los resultados, por recomendación
+%  del profesor. Decláralo así.
+%  Generalización: 50 circuitos nuevos, vuelta completa, agentes s0-s2.
+Todos los métodos se tratan igual: mismo tramo, recompensa, semillas y test. Usamos cuatro grupos de
+semillas que no se mezclan: entrenamiento 0--4 (5 agentes por método); validación 20000--20009, para el test
+en línea durante el entrenamiento (10 episodios voraces cada cierto número de pasos) y para elegir el mejor
+modelo; test 10000--10099 (100 episodios voraces, jugados una sola vez, al final); y circuitos nuevos
+5000--5049.
+
+\textbf{Presupuesto.} Lo fijamos con entrenamientos piloto, mirando a partir de cuándo la curva deja de
+subir: 15.000 episodios para Q-learning (unos 4 millones de pasos), 1,25 millones de pasos para DQN-MLP y 1
+millón para DQN, Double DQN y PPO.
+
+\textbf{Barridos.} Q-learning y DQN-MLP son baratos (unos 30 minutos por entrenamiento), así que barremos
+sus hiperparámetros con 3 semillas por combinación: Q-learning en una rejilla $5\times5$ de $\alpha$ y número
+de intervalos (figura~\ref{fig:barrido_q}), y DQN-MLP uno a uno, primero la tasa de aprendizaje y después
+cada cuánto se copia la red (figura~\ref{fig:barrido_mlp} del anexo). Antes de lanzarlos fijamos la nota: el
+éxito medio del test en línea en el último 20~\% del entrenamiento. Ganaron $\alpha=0{,}05$ con 5 intervalos
+y una tasa de $5\cdot10^{-4}$ con copia cada 1.000 pasos. DQN y PPO con imagen tardan de 1 a más de 3 horas
+por entrenamiento, así que usamos valores de la bibliografía, con una comprobación en DQN
+(apartado~\ref{sec:discusion}). Todos los hiperparámetros y su origen están en la tabla~\ref{tab:hiper} del
+anexo.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.80\textwidth]{1_entorno_y_diseno/F2_bar_qlear.png}
+  \caption{Barrido de Q-learning: éxito y retorno medios del test en línea en el último 20~\% del
+  entrenamiento (media $\pm$ desviación de 3 semillas). El de DQN-MLP está en el anexo (figura~\ref{fig:barrido_mlp}).}
+  \label{fig:barrido_q}
+\end{figure}
+
+\textbf{Qué medimos.} Éxito (episodios que llegan a meta), retorno, tiempo hasta meta, salidas de pista,
+eficiencia (pasos hasta el 50~\% de éxito en el test en línea) y coste (minutos por entrenamiento).
+
+\textbf{Modelo final y mejor modelo.} El criterio inicial era evaluar el modelo final, el del último paso del
+entrenamiento. Al ver los resultados, y por recomendación del profesor, añadimos un segundo punto de vista:
+el mejor modelo de cada semilla, el del momento con mayor éxito medio en 5 tests en línea seguidos (con las
+semillas de validación, nunca con las de test; si hay empate, el de mayor retorno). Lo declaramos así porque
+este criterio se añadió después. Para la generalización, los agentes de las semillas 0--2 recorren la vuelta
+completa de los 50 circuitos nuevos.
+
+
+% ===================================================================================== 5
+\section{Resultados}
+% ~2,2 páginas. Las 4 obligatorias: curvas con baseline (F3), barrido (F2, arriba), tabla final (T2),
+% política tabular (F4). Luego la parte 2 (mejor modelo) y la generalización.
+\subsection{Modelo final}
+% F3: quién aprende antes (pasos hasta el 50 %: PPO 131k, DQN 425k, Double 435k, DQN-MLP 486k,
+% Q-learning 929k). T2: PPO 100 %, heurístico 97, Q-learning 95,4 ± 4,1, DQN-MLP 85,2 ± 16,4,
+% DQN 65,2 ± 17,9, Double DQN 63,2 ± 25,8. Por semilla: tabla T6 del anexo.
+\textbf{Curvas de aprendizaje} (figura~\ref{fig:aprendizaje}). Todos empiezan como el aleatorio (retorno
+$-198$), pero aprenden a ritmos muy distintos. PPO es, con diferencia, el más rápido: llega al 50~\% de éxito
+a los 131.000 pasos y se queda en el 100~\% sin oscilar. Le siguen DQN y Double DQN (unos 430.000 pasos),
+que suben juntos, rozan el 100~\% y caen al final del entrenamiento; DQN-MLP (486.000), que sube a saltos; y
+Q-learning (929.000), el más lento, que sigue oscilando al final.
+
+\textbf{Test final} (tabla~\ref{tab:final}). PPO completa el 100~\% de los episodios y es el único que supera
+al heurístico (97~\%); además es el que más corre (7,2~s hasta la meta) y apenas se sale. Le siguen Q-learning
+(95,4~\%), DQN-MLP (85,2~\%), DQN (65,2~\%) y Double DQN (63,2~\%). En los métodos con red la diferencia
+entre semillas es grande: el modelo final depende mucho del momento en que se corta el entrenamiento. Además,
+todos sobreestiman: predicen un Q unos 200--270 puntos por encima del retorno real, y Double DQN no lo
+corrige (233 frente a 209 de DQN). En coste, los métodos con características tardan unos 30 minutos por
+entrenamiento, PPO 55 y DQN más de 3 horas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.80\textwidth]{2_modelo_final/F3_aprendizaje.png}
+  \caption{Curvas de aprendizaje (media de 5 semillas; banda: $\pm$1 desviación). Izquierda: retorno durante
+  el entrenamiento; derecha: éxito del test en línea con las semillas de validación.}
+  \label{fig:aprendizaje}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.25}   % más espacio entre filas
+  \setlength{\tabcolsep}{5pt}
+  \caption{Test final (100 episodios por agente, 5 agentes por método; media $\pm$ desviación entre semillas).
+  El heurístico es un solo agente sin entrenar. El aleatorio (0~\% de éxito, retorno $-198$) aparece en la figura~\ref{fig:aprendizaje}.}
+  \label{tab:final}
+  \resizebox{\textwidth}{!}{\input{../results/figuras/2_modelo_final/T2_final.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{2_modelo_final/F4_politica.png}
+  \caption{Política aprendida por Q-learning (semilla de éxito mediano) a velocidad media: acción de mayor
+  valor según la curva que viene, la posición del coche y hacia dónde apunta.}
+  \label{fig:politica}
+\end{figure}
+La política de Q-learning (figura~\ref{fig:politica}) tiene sentido: si el coche apunta a la izquierda gira
+a la derecha, y al revés, y si está desplazado hacia un lado corrige hacia el centro. Solo acelera cuando va
+centrado y recto, y casi nunca frena: de ahí que sea seguro pero lento (velocidad media de 16,6, frente a
+44,6 de PPO). Las casillas vacías son estados que casi no visita, sobre todo en las curvas cerradas: ahí la tabla no ha
+aprendido nada, y es donde una red, que generaliza entre estados parecidos, tiene ventaja.
+
+\subsection{Mejor modelo}
+% Qué cambia al quedarse con el mejor momento de cada semilla: DQN 65 -> 99 %, DQN-MLP 85 -> 96,
+% Q-learning 95 -> 96 (casi igual: una tabla toca una casilla por actualización; una red mueve
+% pesos compartidos y puede degradarse). PPO: su modelo final ya es el mejor.
+% Final frente a mejor (\ref{fig:final_mejor}) y recorrido por velocidad (\ref{fig:recorrido}): en el anexo.
+Quedarse con el mejor momento de cada semilla cambia mucho a las redes y casi nada a la tabla
+(tabla~\ref{tab:semillas}). DQN pasa del 65 al 98,6~\% y DQN-MLP del 85 al 96~\%, con mucha menos
+diferencia entre semillas. Q-learning apenas cambia (del 95,4 al 96~\%): la tabla solo toca una casilla en
+cada actualización, mientras que una red mueve pesos compartidos por todos los estados y puede empeorar en
+lo que antes hacía bien. Elegir con solo 10 salidas de validación también tiene riesgo: la semilla 1 de
+Q-learning baja del 95 al 84~\%. En PPO el modelo final ya es el mejor. La comparación en barras y el
+recorrido de cada método coloreado por velocidad están en el anexo (figuras~\ref{fig:final_mejor}
+y~\ref{fig:recorrido}).
+
+\begin{table}[H]
+  \centering\small
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Éxito en el test por semilla: modelo final y mejor modelo (\%).}
+  \label{tab:semillas}
+  \input{../results/figuras/3_mejor_modelo/T5_semillas.tex}
+\end{table}
+
+\subsection{Generalización a circuitos nuevos}
+% Mejor modelo: DQN-MLP 98,7 %, Q-learning 93,3, heurístico 90, DQN 79,3, PPO 42,0.
+% El mejor en el tramo (PPO) es el que peor generaliza.
+En 50 circuitos nuevos, con la vuelta completa (figura~\ref{fig:generalizacion}), el orden cambia. Con el
+mejor modelo, DQN-MLP completa el 98,7~\% de las vueltas, Q-learning el 93,3~\% y el heurístico el 90~\%;
+DQN baja al 79,3~\% y PPO, el mejor en el tramo, al 42~\%. Los métodos que ven 4 características generalizan
+mejor que los que ven la imagen, y el heurístico, con reglas fijas, se mantiene en el 90~\%. Con el modelo final, DQN cae hasta el 35,3~\%, y Q-learning generaliza
+incluso algo mejor (94,7~\%) que con su mejor modelo: elegir el mejor momento en el tramo no garantiza nada
+fuera de él.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.70\textwidth]{4_generalizacion/F6_generalizacion.png}
+  \caption{Vueltas completadas en 50 circuitos nuevos (agentes s0--s2; puntos: cada semilla).}
+  \label{fig:generalizacion}
+\end{figure}
+
+% ===================================================================================== 6
+\section{Discusión y limitaciones}\label{sec:discusion}
+% ~0,6 páginas. Por qué pasa lo que pasa y qué NO funcionó.
+%  - PPO domina el tramo pero generaliza peor; DQN con imagen generaliza casi el doble que PPO:
+%    la entrada importa, pero no lo explica todo (hipótesis, sin comprobar).
+%  - Inestabilidad de DQN (coche parado, anexo A3) y sobreestimación (209 con el final, -14 con el mejor).
+%  - Double DQN no mejora a DQN aquí (63 frente a 65 %).
+%  - La recompensa no premia suavidad: volantazos de DQN-MLP.
+%  - Elegir el mejor con 10 salidas de validación: Q-learning s1 baja de 95 a 84 %.
+%  - Sin barrido para DQN y PPO con imagen (coste); 5 semillas; un solo tramo.
+\textbf{PPO} es el mejor en el tramo: muy estable durante el aprendizaje, el más rápido en aprender y con un
+100~\% de éxito, pero al generalizar decae. Nuestra interpretación, que no hemos comprobado, es
+que no aprende a tomar curvas, sino a tomar las curvas que ha visto, y al sacarlo del tramo no tiene
+herramientas para completar vueltas de la misma manera. No se debe solo a que vea la imagen: DQN, que también
+la ve, completa el 79~\% con el mejor modelo.
+
+\textbf{DQN} aprende muy bien, pero es inestable: se aprecia en la clara distinción entre el modelo final y
+el mejor. Una explicación probable es el olvido: la memoria solo
+guarda las últimas 100.000 transiciones, así que, cuando el agente llega al 100~\% de éxito en los tests en
+línea, se va llenando solo de vueltas buenas, y cuando vuelve a tomar una mala acción ya no sabe cómo
+responder ante ese nuevo estado. Se aprecia, por ejemplo, cuando el coche se queda parado en el tramo
+(figura~\ref{fig:parado}): una vez parado, los valores Q de todas las acciones son casi iguales y el de freno
+es siempre el mayor, por muy poco, así que frena una y otra vez y no sabe reaccionar hasta que se acaba el
+episodio.
+
+\textbf{DQN-MLP} es más estable que DQN y el que mejor generaliza, pero da
+bruscos cambios de dirección: es el que más mueve el volante (1,32 cambios por segundo con el modelo final),
+porque la recompensa no premia conducir suave, y cuánto zigzaguea depende de la semilla. \textbf{Q-learning}
+es seguro pero lento: se sale poco, pero es el que más tarda en aprender y en recorrer el tramo. El
+comportamiento de \textbf{Double DQN} es muy similar al de DQN (63 frente a 65~\% de éxito); por eso no
+estudiamos su mejor momento, ya que esperamos algo muy parecido.
+
+\textbf{Limitaciones.} PPO no lo barrimos: probamos con los valores de la bibliografía y obtuvimos un 100~\%
+de éxito. Con DQN tampoco hubo barrido, por su coste (más de 3~h por entrenamiento), pero sí una comprobación
+de si con otra tasa de aprendizaje cambiaba mucho (figura~\ref{fig:sensibilidad}): la nuestra es un punto
+medio, que aprende antes que una tasa menor (400.000 pasos hasta el 50~\%, frente a 600.000) y no decae
+tanto como una mayor (78 frente a 48~\% de éxito en el último 20~\%). Esta comprobación usa una sola
+semilla. En ella, copiar la red cada 10.000 pasos se degradó menos que nuestras 5.000, y en el barrido de
+DQN-MLP copiar menos a menudo reducía la sobreestimación de Q; con una sola semilla no lo consideramos
+concluyente, pero es la primera mejora que probaríamos. Por último, todo el trabajo usa 5 semillas y un
+único tramo.
+
+% ===================================================================================== 7
+\section{Conclusiones}
+% ~0,2 páginas. 3-4 frases: qué método, para qué, y lo más interesante (tramo frente a generalización).
+No hay un único método mejor: depende de lo que se busque. Si importa la rapidez, PPO: aprende antes que
+ninguno, es el que más corre y completa el 100~\% del tramo. Con los modelos finales, Q-learning es la opción
+de la seguridad: lento, pero seguro. Los mejores modelos evidencian la inestabilidad de DQN, que pasa del 65
+al 99~\% de éxito, pero prueban que es un buen método si se elige bien el momento. Y por estabilidad, éxito y
+generalización, DQN-MLP, que con su mejor modelo completa el 98,7~\% de las vueltas en circuitos que no ha
+visto. Lo más interesante es que ser el mejor en el tramo no implica generalizar: PPO, perfecto en el tramo,
+es el que peor se adapta a circuitos nuevos, y los métodos que ven 4 características se adaptan mejor que los
+que ven la imagen.
+
+% ===================================================================================== 8
+\section{Declaración de uso de IA}
+% ~0,1 páginas. Qué herramientas, para qué y qué comprobaste tú (la guía pide las tres cosas).
+Para realizar el trabajo nos ayudamos de Claude Opus 5.5 (Anthropic), que ayudó principalmente en el diseño
+y la programación del código, en la realización de las figuras y en la explicación y validación de las
+decisiones que tomaba. También lo usamos para mejorar la redacción de esta memoria, a partir de un borrador
+propio, y para pasarla a \LaTeX. Por nuestra cuenta, lanzamos y supervisamos todos los
+entrenamientos, vimos conducir a los agentes y revisamos los resultados y las cifras de esta memoria.
+
+% ===================================================================================== REFERENCIAS
+% No cuentan en las 6 páginas. Las marcadas COMPROBAR se escribieron de memoria: verifícalas.
+\begin{thebibliography}{99}
+\bibitem{sutton2018} R.~S. Sutton y A.~G. Barto. \emph{Reinforcement Learning: An Introduction}, 2.ª ed. MIT Press, 2018.
+\bibitem{watkins1992} C.~J. Watkins y P.~Dayan. Q-learning. \emph{Machine Learning}, 8:279--292, 1992.
+\bibitem{mnih2015} V.~Mnih et al. Human-level control through deep reinforcement learning. \emph{Nature}, 518:529--533, 2015.
+\bibitem{vanhasselt2016} H.~van Hasselt, A.~Guez y D.~Silver. Deep reinforcement learning with Double Q-learning. \emph{AAAI}, 2016.
+\bibitem{schulman2017ppo} J.~Schulman et al. Proximal policy optimization algorithms. arXiv:1707.06347, 2017.
+\bibitem{schulman2016gae} J.~Schulman et al. High-dimensional continuous control using generalized advantage estimation. \emph{ICLR}, 2016. % COMPROBAR
+\bibitem{huang2022cleanrl} S.~Huang et al. CleanRL: high-quality single-file implementations of deep reinforcement learning algorithms. \emph{JMLR}, 23(274):1--18, 2022. % COMPROBAR
+\bibitem{raffin2020zoo} A.~Raffin. RL Baselines3 Zoo. GitHub, 2020. % COMPROBAR
+\bibitem{towers2024gymnasium} M.~Towers et al. Gymnasium: a standard interface for reinforcement learning environments. arXiv:2407.17032, 2024. % COMPROBAR
+\end{thebibliography}
+
+% ===================================================================================== ANEXOS
+\clearpage
+\appendix
+\section{Figuras y tablas complementarias}
+% No cuentan en las 6 páginas. Quita las que no cites en el texto.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Hiperparámetros elegidos y su origen.}
+  \label{tab:hiper}
+  \resizebox{\textwidth}{!}{\input{../results/figuras/1_entorno_y_diseno/T1_hiperparametros.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{1_entorno_y_diseno/F2_bar_dqn_mlp.png}
+  \caption{Barrido de DQN-MLP, un parámetro cada vez (3 semillas por valor).}
+  \label{fig:barrido_mlp}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{2_modelo_final/F5_test.png}
+  \caption{Test del modelo final: éxito de cada semilla y cómo acaban los 500 episodios de cada método.}
+  \label{fig:test_final}
+\end{figure}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Éxito en el test por semilla, modelo final (\%).}
+  \label{tab:semillas_final}
+  \input{../results/figuras/2_modelo_final/T6_semillas_final.tex}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{3_mejor_modelo/F8_final_vs_mejor.png}
+  \caption{Éxito medio en el test (5 semillas) con el modelo final y con el mejor modelo de cada semilla.}
+  \label{fig:final_mejor}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{3_mejor_modelo/F7_test_mejor.png}
+  \caption{Test del mejor modelo. Atención: el eje de la izquierda empieza en el 80~\%.}
+  \label{fig:test_mejor}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{3_mejor_modelo/F9_recorrido.png}
+  \caption{Recorrido del agente de éxito mediano de cada método (mejor modelo) en el primer episodio del
+  test; el color indica la velocidad, con la misma escala en los cuatro.}
+  \label{fig:recorrido}
+\end{figure}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Test del mejor modelo (100 episodios por agente, 5 agentes por método).}
+  \label{tab:mejor}
+  \input{../results/figuras/3_mejor_modelo/T4_mejor.tex}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Generalización a 50 circuitos nuevos con el modelo final.}
+  \label{tab:gen_final}
+  \resizebox{\textwidth}{!}{\input{../results/figuras/4_generalizacion/T3_generalizacion_final.tex}}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Generalización a 50 circuitos nuevos con el mejor modelo.}
+  \label{tab:gen_mejor}
+  \resizebox{\textwidth}{!}{\input{../results/figuras/4_generalizacion/T3_generalizacion_best.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{anexo/A1_sensibilidad.png}
+  \caption{DQN con imagen: comprobación de la tasa de aprendizaje y de la copia de la red (semilla 0).}
+  \label{fig:sensibilidad}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{anexo/A3_coche_parado.png}
+  \caption{Valores Q de DQN cuando el coche se queda parado.}
+  \label{fig:parado}
+\end{figure}
+
+\end{document}

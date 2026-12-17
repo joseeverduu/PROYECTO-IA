@@ -27,3 +27,11 @@ results/metodos/dqn/**/modelo_mejor.pt
 !results/metodos/dqn/best/s4/modelo_mejor.pt
 !results/metodos/double_dqn/final/s2/modelo.pt
 !results/metodos/ppo/final/s[0-3]/modelo.pt
+
+# Archivos auxiliares de LaTeX (la memoria se compila con latexmk en memoria/)
+memoria/*.aux
+memoria/*.log
+memoria/*.out
+memoria/*.fls
+memoria/*.fdb_latexmk
+memoria/*.synctex.gz

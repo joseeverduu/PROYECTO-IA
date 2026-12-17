@@ -5,6 +5,7 @@ segundos: F1 (dibujar el tramo), F9 (repetir el primer episodio del test de 4 ag
 
 Guarda en results/figuras/, una carpeta por apartado; las figuras en PNG y las tablas en CSV y .tex (booktabs):
     1_entorno_y_diseno/
+        F1_circuito         el circuito y el tramo (pequeña)
         F1_entorno          el tramo y lo que ve la red
         F2_bar_qlear        rejilla 5 x 5: alpha x intervalos
         F2_bar_dqn_mlp      un parámetro cada vez: lr y pasos entre copias de la red
@@ -156,6 +157,37 @@ def guardar_tabla(df: pd.DataFrame, nombre: str, columnas: str) -> None:
 
 
 # ====================================================================== figuras de la memoria
+def F1_circuito() -> None:
+    """Solo el circuito y el tramo, pequeño, para el apartado del entorno."""
+    config = cargar_config()
+    ini, fin = config["circuito"]["inicio"], config["circuito"]["meta"]
+    env = crear_entorno(config, observacion="caracteristicas")
+    env.reset(seed=0, options={"centrado": True})
+    pista = np.array([c[2:4] for c in env.base.track])
+    env.close()
+    fig, ax = plt.subplots(figsize=(ANCHO * 0.5, 2.0))
+    cerrada = np.vstack([pista, pista[:1]])
+    ax.plot(*cerrada.T, color="#d9d9d9", lw=4, solid_capstyle="round", label="resto del circuito")
+    ax.plot(*pista[ini:fin + 1].T, color="#257de0", lw=4, solid_capstyle="round", label="tramo (103 casillas)")
+    centro = pista[ini:fin + 1].mean(0)
+    for nombre, a, b in (("C5", 115, 130), ("C6", 131, 141), ("C7", 144, 156), ("C8", 178, 184), ("C9", 185, 199)):
+        p = pista[(a + b) // 2]
+        cuerda = (pista[a] + pista[b]) / 2 - p                     # hacia el interior de la curva: rótulo al exterior
+        d = -cuerda / max(np.linalg.norm(cuerda), 1e-6)
+        ax.text(*(p + 20 * d), nombre, ha="center", va="center", fontsize=7, clip_on=False)
+    for i, texto, marca in ((ini, "salida", "o"), (fin, "meta", "s")):
+        ax.plot(*pista[i], marca, color=TINTA, ms=6, mec="white", mew=1.2, zorder=5)
+        d = pista[i] - centro
+        ax.annotate(texto, pista[i], xytext=(8 if d[0] > 0 else -8, 7 if d[1] > 0 else -7), textcoords="offset points",
+                    ha="left" if d[0] > 0 else "right", va="center", fontsize=7.5, fontweight="bold")
+    ax.set_aspect("equal")
+    ax.margins(0.08)                                           # sitio para los rótulos de las curvas
+    ax.axis("off")
+    fig.legend(*ax.get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, 0.04), ncol=2,
+               handlelength=1.5, columnspacing=1)
+    guardar_figura(fig, "F1_circuito")
+
+
 def F1_entorno() -> None:
     config = cargar_config()
     ini, fin = config["circuito"]["inicio"], config["circuito"]["meta"]
@@ -614,12 +646,13 @@ METRICAS_TEST = (("Éxito (%)", "tasa_exito", 100, 1), ("Retorno", "retorno_medi
 
 
 def T2_final() -> None:
-    """Métricas en filas y métodos en columnas. Baselines: un solo agente sin entrenar, por eso van sin ±."""
+    """Métricas en filas y métodos en columnas. El heurístico es un solo agente sin entrenar: va sin ±.
+    El aleatorio no se incluye (0 % de éxito, retorno −198): se cita en el texto y sale en F3."""
     metricas = METRICAS_TEST
     tabla = {"Métrica": [m[0] for m in metricas] + ["Q predicho − retorno real", "Pasos hasta el 50 % (miles)",
                                                     "Pasos de entrenamiento (miles)", "Minutos por entrenamiento"]}
-    for nombre, ruta in BASELINES.items():
-        r = leer_json(ruta)
+    for nombre in ("Heurístico",):
+        r = leer_json(BASELINES[nombre])
         tabla[nombre] = [num(None if r.get(k) is None else f * r[k], dec) for _, k, f, dec in metricas] + ["—"] * 4
     for nombre, m in METODOS.items():
         rs = [leer_json(c / "test_resumen.json") for c in m["carpetas"]]
@@ -683,7 +716,7 @@ def _tabla_generalizacion(g: pd.DataFrame, nombre: str) -> None:
 
 
 APARTADOS = {
-    "1_entorno_y_diseno": (F1_entorno, F2_bar_qlear, F2_bar_dqn_mlp, T1_hiperparametros),
+    "1_entorno_y_diseno": (F1_circuito, F1_entorno, F2_bar_qlear, F2_bar_dqn_mlp, T1_hiperparametros),
     "2_modelo_final": (F3_aprendizaje, F4_politica, F5_test, T2_final, T6_semillas_final),
     "3_mejor_modelo": (F7_test_mejor, F8_final_vs_mejor, F9_recorrido, T4_mejor, T5_semillas),
     "4_generalizacion": (F6_generalizacion, T3_generalizacion),
