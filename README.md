@@ -19,18 +19,6 @@ aprendizaje por refuerzo:
 
 ![Recorrido de cada método](results/figuras/3_mejor_modelo/F9_recorrido.png)
 
-## Resultados principales
-
-Éxito = episodios que llegan a meta. Test: 100 episodios por agente, 5 agentes (semillas) por método.
-
-| | Heurístico | Q-learning | DQN-MLP | DQN | Double DQN | PPO |
-|---|---|---|---|---|---|---|
-| Test, modelo final | 97 % | 95,4 % | 85,2 % | 65,2 % | 63,2 % | 100 % |
-| Test, mejor modelo | — | 96,0 % | 96,0 % | 98,6 % | — | 100 % |
-| 50 circuitos nuevos, mejor modelo | 90 % | 93,3 % | 98,7 % | 79,3 % | — | 42,0 % |
-
-PPO es el mejor en el tramo, pero el que peor generaliza; DQN-MLP es el que mejor generaliza.
-
 ## Instalación
 
 Probado en Windows 11 con Python 3.12.
