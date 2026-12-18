@@ -7,9 +7,9 @@ juega los episodios de test (semillas de configs/tramo.yaml, las mismas que todo
 Con VARIAS carpetas (distintas semillas de entrenamiento) guarda además, en la carpeta que las contiene,
 el resultado del MÉTODO (media ± desviación entre semillas): test_semillas.csv y test_resumen_semillas.json.
 
-Uso:  python scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/final/s0
-      python scripts/dqn_test.py --carpeta "results/metodos/dqn_mlp/final/s*"          (todas las semillas)
-      python scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/final/s0 --ver --validacion  (verlo conducir)
+Uso:  python scripts/dqn_scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/final/s0
+      python scripts/dqn_scripts/dqn_test.py --carpeta "results/metodos/dqn_mlp/final/s*"          (todas las semillas)
+      python scripts/dqn_scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/final/s0 --ver --validacion  (verlo conducir)
 """
 import argparse
 import glob
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.agents.dqn import DQN  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
 from src.evaluacion import guardar, guardar_resumen_metodo, imprimir, resumir  # noqa: E402
@@ -92,4 +92,4 @@ if __name__ == "__main__":
     main()
 
 
-# scripts\dqn_test.py --carpeta results\metodos\dqn_mlp\pilotos\piloto2_s0 --ver --validacion --episodios 2
+# python scripts\dqn_scripts\dqn_test.py --carpeta results\metodos\dqn_mlp\pilotos\piloto2_s0 --ver --validacion --episodios 2

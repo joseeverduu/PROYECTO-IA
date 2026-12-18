@@ -25,9 +25,9 @@ Guarda en results/metodos/dqn_mlp/barrido/:
     barrido.png            nota de éxito y de retorno frente a cada valor barrido
     curvas.png             éxito del test en línea de cada combinación a lo largo del entrenamiento
 
-Uso:  python scripts/dqn_barrido.py --tanda lr --procesos 12
-      python scripts/dqn_barrido.py --tanda objetivo --procesos 12     (tras poner el mejor lr en el YAML)
-      python scripts/dqn_barrido.py --solo-analizar
+Uso:  python scripts/dqn_scripts/dqn_barrido.py --tanda lr --procesos 12
+      python scripts/dqn_scripts/dqn_barrido.py --tanda objetivo --procesos 12     (tras poner el mejor lr en el YAML)
+      python scripts/dqn_scripts/dqn_barrido.py --solo-analizar
 """
 import os
 
@@ -50,9 +50,9 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import yaml  # noqa: E402
 
-RAIZ = Path(__file__).resolve().parents[1]
+RAIZ = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ))
-sys.path.insert(0, str(RAIZ / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dqn_train import entrenar  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config  # noqa: E402
 

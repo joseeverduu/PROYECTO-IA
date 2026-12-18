@@ -1,4 +1,4 @@
-"""Resumen del experimento de generalización (lee los CSV que deja scripts/generalizacion.py).
+"""Resumen del experimento de generalización (lee los CSV que deja scripts/evaluacion_scripts/generalizacion.py).
 
 Hay dos versiones del experimento, cada una en su carpeta de results/generalizacion/:
     final/   con el modelo del final del entreno (heurístico, Q-learning y PPO)
@@ -9,9 +9,9 @@ Guarda en cada carpeta:
     tabla_generalizacion.csv     por método: tasa de éxito (media ± desviación entre sus 3 semillas),
                                  % de vuelta, retorno y tiempo de vuelta
     csv/circuitos_todos.csv      una fila por (agente, circuito): todos los agentes juntos
-La figura (F6) y las tablas para la memoria (T3) salen de ahí con: python scripts/figuras.py F6 T3
+La figura (F6) y las tablas para la memoria (T3) salen de ahí con: python scripts/figuras_scripts/figuras.py F6 T3
 
-Uso:  python scripts/generalizacion_resumen.py
+Uso:  python scripts/evaluacion_scripts/generalizacion_resumen.py
 """
 import glob
 import os

@@ -15,12 +15,12 @@ Además del éxito se mide qué % de la vuelta recorre: dice hasta dónde llega 
 Guarda <metodo>_<carpeta>.csv (una fila por circuito) en results/generalizacion/final/csv/ o, con --mejor (usa
 modelo_mejor en vez del modelo final), en results/generalizacion/best/csv/. Al acabar imprime el resumen.
 
-Uso:  python scripts/generalizacion.py --metodo ppo --carpeta "results/metodos/ppo/final/s[0-2]"
-      python scripts/generalizacion.py --metodo qlearning --carpeta "results/metodos/qlearning/final/a0.05_i5_s[0-2]"
-      python scripts/generalizacion.py --metodo dqn --carpeta "results/metodos/dqn/best/s[0-2]" --mejor      (igual dqn_mlp)
-      python scripts/generalizacion.py --metodo heuristico          (referencia: ¿es difícil el circuito?)
-      python scripts/generalizacion.py --metodo ppo --carpeta results/metodos/ppo/final/s0 --circuitos 2   (prueba)
-      python scripts/generalizacion.py --metodo ppo --carpeta results/metodos/ppo/final/s0 --ver 3   (ver el circuito 3)
+Uso:  python scripts/evaluacion_scripts/generalizacion.py --metodo ppo --carpeta "results/metodos/ppo/final/s[0-2]"
+      python scripts/evaluacion_scripts/generalizacion.py --metodo qlearning --carpeta "results/metodos/qlearning/final/a0.05_i5_s[0-2]"
+      python scripts/evaluacion_scripts/generalizacion.py --metodo dqn --carpeta "results/metodos/dqn/best/s[0-2]" --mejor      (igual dqn_mlp)
+      python scripts/evaluacion_scripts/generalizacion.py --metodo heuristico          (referencia: ¿es difícil el circuito?)
+      python scripts/evaluacion_scripts/generalizacion.py --metodo ppo --carpeta results/metodos/ppo/final/s0 --circuitos 2   (prueba)
+      python scripts/evaluacion_scripts/generalizacion.py --metodo ppo --carpeta results/metodos/ppo/final/s0 --ver 3   (ver el circuito 3)
 """
 import argparse
 import copy
@@ -33,7 +33,7 @@ import pandas as pd
 import torch
 from gymnasium.envs.box2d.car_racing import CarRacing
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.agents.dqn import DQN  # noqa: E402
 from src.agents.heuristico import ControladorHeuristico  # noqa: E402
 from src.agents.ppo import PPO  # noqa: E402

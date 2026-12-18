@@ -2,8 +2,8 @@
 
 Equivalente a epsilon_greedy_tests.py de las prácticas, con comprobaciones automáticas añadidas.
 
-Uso:  python scripts/probar_epsilon.py              (muestra la figura)
-      python scripts/probar_epsilon.py --guardar    (y la guarda en results/figuras/)
+Uso:  python scripts/comprobar_scripts/probar_epsilon.py              (muestra la figura)
+      python scripts/comprobar_scripts/probar_epsilon.py --guardar    (y la guarda en results/figuras/)
 """
 # ε decide cómo elige las acciones mientras aprende // cada vez va bajando, asi si selecciona algo 
 # con buena recompensa no se queda ahí, va variando
@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Permite importar el paquete src/ al ejecutar el script desde la carpeta del repositorio.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.utils.epsilon_greedy import EpsilonGreedy  # noqa: E402
 
 TOTAL = 1000

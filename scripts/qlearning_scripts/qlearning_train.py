@@ -8,9 +8,9 @@ Guarda en results/metodos/qlearning/<nombre>/:
     coste.json      minutos, pasos y estados visitados
     (con --mejor)   intermedios/ con el modelo de cada test en línea, modelo_mejor y mejor.json
 
-Uso:  python scripts/qlearning_train.py                      (configs/qlearning.yaml, semilla del YAML)
-      python scripts/qlearning_train.py --seed 1 --mostrar   (otra semilla y enseñar la figura)
-Después:  python scripts/qlearning_test.py --carpeta results/metodos/qlearning/s0
+Uso:  python scripts/qlearning_scripts/qlearning_train.py                      (configs/qlearning.yaml, semilla del YAML)
+      python scripts/qlearning_scripts/qlearning_train.py --seed 1 --mostrar   (otra semilla y enseñar la figura)
+Después:  python scripts/qlearning_scripts/qlearning_test.py --carpeta results/metodos/qlearning/s0
 """
 import argparse
 import copy
@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.agents.qlearning_discreto import QLearningD  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
 from src.evaluacion import guardar_mejor  # noqa: E402

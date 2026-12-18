@@ -1,14 +1,14 @@
 # Tramo del circuito en el que se entrena y se evalúa el agente.
 # Circuito generado por CarRacing-v3 (Gymnasium) con la semilla indicada.
 #
-# Curvas dentro del tramo (según scripts/ver_circuitos.py):
+# Curvas dentro del tramo (según scripts/comprobar_scripts/ver_circuitos.py):
 #   C5: casillas 115-130,  95 grados, izquierda
 #   C6: casillas 131-141,  87 grados, derecha    (C5 + C6 forman una "S")
 #   C7: casillas 144-156, 173 grados, izquierda  (horquilla)
 #   C8: casillas 178-184, 118 grados, derecha
 #   C9: casillas 185-199, 108 grados, izquierda  (C8 + C9 forman otra "S")
 #
-# Figura del tramo:  python scripts/ver_circuitos.py --seed 1002 --inicio 105 --meta 207 --guardar
+# Figura del tramo:  python scripts/comprobar_scripts/ver_circuitos.py --seed 1002 --inicio 105 --meta 207 --guardar
 
 circuito:
   semilla: 1002   # semilla de CarRacing-v3 que genera el circuito (275 casillas)

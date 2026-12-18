@@ -21,9 +21,9 @@ Guarda en results/metodos/qlearning/barrido/:
     mapas_calor.png       nota de éxito, nota de retorno y episodios hasta el umbral
     curvas.png            éxito del test en línea de cada combinación a lo largo del entrenamiento
 
-Uso:  python scripts/qlearning_barrido.py                    (barrido completo, 10 procesos)
-      python scripts/qlearning_barrido.py --procesos 12
-      python scripts/qlearning_barrido.py --solo-analizar    (rehacer tablas y figuras sin entrenar)
+Uso:  python scripts/qlearning_scripts/qlearning_barrido.py                    (barrido completo, 10 procesos)
+      python scripts/qlearning_scripts/qlearning_barrido.py --procesos 12
+      python scripts/qlearning_scripts/qlearning_barrido.py --solo-analizar    (rehacer tablas y figuras sin entrenar)
 """
 import os
 
@@ -46,9 +46,9 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import yaml  # noqa: E402
 
-RAIZ = Path(__file__).resolve().parents[1]
+RAIZ = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ))
-sys.path.insert(0, str(RAIZ / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qlearning_train import entrenar  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config  # noqa: E402
 

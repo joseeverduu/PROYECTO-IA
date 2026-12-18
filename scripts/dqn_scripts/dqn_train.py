@@ -13,10 +13,10 @@ Guarda en <resultados del YAML>/<nombre>/ (p. ej. results/metodos/dqn_mlp/s0):
     coste.json      minutos, pasos, episodios y hardware
     (con --mejor)   intermedios/ con el modelo de cada test en línea, modelo_mejor y mejor.json
 
-Uso:  python scripts/dqn_train.py --config configs/dqn_mlp.yaml
-      python scripts/dqn_train.py --config configs/dqn_mlp.yaml --seed 1 --pasos 300000 --nombre pilotos/piloto
-      python scripts/dqn_train.py --config configs/dqn.yaml --double
-Después:  python scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/s0
+Uso:  python scripts/dqn_scripts/dqn_train.py --config configs/dqn_mlp.yaml
+      python scripts/dqn_scripts/dqn_train.py --config configs/dqn_mlp.yaml --seed 1 --pasos 300000 --nombre pilotos/piloto
+      python scripts/dqn_scripts/dqn_train.py --config configs/dqn.yaml --double
+Después:  python scripts/dqn_scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/s0
 """
 import argparse
 import copy
@@ -31,7 +31,7 @@ import pandas as pd
 import torch
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.agents.dqn import DQN  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
 from src.evaluacion import guardar_mejor  # noqa: E402

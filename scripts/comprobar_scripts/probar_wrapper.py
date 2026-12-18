@@ -1,7 +1,7 @@
 """Comprueba que el wrapper del tramo hace lo que debe.
 
-Uso:  python scripts/probar_wrapper.py          (comprobaciones automáticas)
-      python scripts/probar_wrapper.py --ver    (además, ver al controlador manual recorrer el tramo)
+Uso:  python scripts/comprobar_scripts/probar_wrapper.py          (comprobaciones automáticas)
+      python scripts/comprobar_scripts/probar_wrapper.py --ver    (además, ver al controlador manual recorrer el tramo)
 """
 import argparse
 import sys
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.agents.heuristico import GAS, IZQUIERDA, NADA, ControladorHeuristico  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
 

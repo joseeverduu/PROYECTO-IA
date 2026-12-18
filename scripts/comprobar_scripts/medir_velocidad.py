@@ -1,6 +1,6 @@
 """Mide cuántos frames por segundo simula CarRacing en este equipo (sin dibujar en pantalla).
 
-Uso:  python scripts/medir_velocidad.py
+Uso:  python scripts/comprobar_scripts/medir_velocidad.py
 """
 import time
 

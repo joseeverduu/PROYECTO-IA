@@ -7,9 +7,9 @@ Guarda en <resultados del YAML>/<nombre>/ (p. ej. results/metodos/ppo/s0):
     curvas.png      curvas de aprendizaje (en pasos)
     coste.json      minutos, pasos, episodios y hardware
 
-Uso:  python scripts/ppo_train.py --config configs/ppo.yaml
-      python scripts/ppo_train.py --config configs/ppo.yaml --seed 1 --pasos 1000000 --nombre pilotos/piloto_s1
-Después:  python scripts/ppo_test.py --carpeta results/metodos/ppo/s0
+Uso:  python scripts/ppo_scripts/ppo_train.py --config configs/ppo.yaml
+      python scripts/ppo_scripts/ppo_train.py --config configs/ppo.yaml --seed 1 --pasos 1000000 --nombre pilotos/piloto_s1
+Después:  python scripts/ppo_scripts/ppo_test.py --carpeta results/metodos/ppo/s0
 """
 import argparse
 import copy
@@ -25,7 +25,7 @@ import pandas as pd
 import torch
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.agents.ppo import PPO  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
 

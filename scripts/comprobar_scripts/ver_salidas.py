@@ -7,9 +7,9 @@ dirección del coche al empezar con varias semillas:
     * las primeras salidas del test final (10000-...), en naranja.
 Guarda la figura en results/figuras/anexo/salidas.png y escribe una tabla con el lateral y el giro de cada salida.
 
-Uso:  python scripts/ver_salidas.py                  (figura + tabla)
-      python scripts/ver_salidas.py --ver            (además, abre la ventana del juego con cada salida)
-      python scripts/ver_salidas.py --test 100       (dibuja las 100 salidas del test)
+Uso:  python scripts/comprobar_scripts/ver_salidas.py                  (figura + tabla)
+      python scripts/comprobar_scripts/ver_salidas.py --ver            (además, abre la ventana del juego con cada salida)
+      python scripts/comprobar_scripts/ver_salidas.py --test 100       (dibuja las 100 salidas del test)
 """
 import argparse
 import sys
@@ -18,7 +18,7 @@ from pathlib import Path
 import matplotlib
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
 
 CASILLAS_ANTES, CASILLAS_DESPUES = 4, 6          # trozo de pista que se dibuja alrededor del inicio

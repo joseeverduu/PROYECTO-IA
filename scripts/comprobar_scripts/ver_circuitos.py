@@ -3,14 +3,14 @@
 Modos de uso (con el entorno virtual activado, desde la carpeta del repositorio):
 
   1) Galería: 12 circuitos de un vistazo
-        python scripts/ver_circuitos.py                 (semillas 0 a 11)
-        python scripts/ver_circuitos.py --desde 12      (semillas 12 a 23)
+        python scripts/comprobar_scripts/ver_circuitos.py                 (semillas 0 a 11)
+        python scripts/comprobar_scripts/ver_circuitos.py --desde 12      (semillas 12 a 23)
 
   2) Detalle de un circuito: curvas coloreadas y numeradas, casillas numeradas cada 10
-        python scripts/ver_circuitos.py --seed 7
+        python scripts/comprobar_scripts/ver_circuitos.py --seed 7
 
   3) Detalle con el tramo marcado (K = inicio, M = meta)
-        python scripts/ver_circuitos.py --seed 7 --inicio 120 --meta 210
+        python scripts/comprobar_scripts/ver_circuitos.py --seed 7 --inicio 120 --meta 210
 
 Colores: gris = recta · azul = curva a la izquierda · rojo = curva a la derecha.
 El coche avanza en el sentido de las casillas crecientes (0, 1, 2, ...).
@@ -95,7 +95,7 @@ def dibujar(ax, puntos, giro, titulo, detalle=False, curvas=None, inicio=None, m
         if inicio is not None:
             ax.plot(*puntos[inicio], "s", color="orange", ms=11, zorder=7, label=f"inicio K={inicio}")
             ax.plot(*puntos[meta], "*", color="purple", ms=16, zorder=7, label=f"meta M={meta}")
-            ax.legend(loc="lower left", fontsize=9)
+            ax.legend(loc="lower left", fontsize=20, markerscale=1.4)
     ax.set_title(titulo)
     ax.set_aspect("equal")
     ax.axis("off")
@@ -176,4 +176,5 @@ def main():
 if __name__ == "__main__":
     main()
 
-## semilla 1002, desde 105 a 207, python scripts\ver_circuitos.py --seed 1002
+# python scripts\comprobar_scripts\ver_circuitos.py --seed 1002 --inicio 105 --meta 207
+

@@ -6,6 +6,7 @@ segundos: F1 (dibujar el tramo), F9 (repetir el primer episodio del test de 4 ag
 Guarda en results/figuras/, una carpeta por apartado; las figuras en PNG y las tablas en CSV y .tex (booktabs):
     1_entorno_y_diseno/
         F1_circuito         el circuito y el tramo (pequeña)
+        F1_gymnasium        el circuito tal como lo dibuja Gymnasium, con la vista del coche en la salida
         F1_entorno          el tramo y lo que ve la red
         F2_bar_qlear        rejilla 5 x 5: alpha x intervalos
         F2_bar_dqn_mlp      un parámetro cada vez: lr y pasos entre copias de la red
@@ -32,8 +33,8 @@ Guarda en results/figuras/, una carpeta por apartado; las figuras en PNG y las t
 La desviación es ENTRE semillas de entrenamiento: poblacional (ddof=0), como en src/evaluacion.py, salvo en
 F2_bar_qlear, que muestra la del barrido tal cual (muestral, ddof=1).
 
-Uso:  python scripts/figuras.py                  (todo)
-      python scripts/figuras.py F3 T2            (solo esas)
+Uso:  python scripts/figuras_scripts/figuras.py                  (todo)
+      python scripts/figuras_scripts/figuras.py F3 T2            (solo esas)
 """
 import json
 import sys
@@ -49,8 +50,8 @@ import yaml
 from gymnasium.envs.box2d.car_racing import TRACK_WIDTH
 from matplotlib.collections import LineCollection
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.generalizacion import cargar_agente  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.evaluacion_scripts.generalizacion import cargar_agente  # noqa: E402
 from src.agents.dqn import DQN  # noqa: E402
 from src.agents.heuristico import ControladorHeuristico  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
@@ -188,6 +189,52 @@ def F1_circuito() -> None:
     guardar_figura(fig, "F1_circuito")
 
 
+def F1_gymnasium() -> None:
+    """El circuito 1002 tal como lo dibuja Gymnasium, con el coche en la salida del tramo, y en un recuadro la vista
+    normal del entorno (la que sigue al coche) en ese mismo momento."""
+    import gymnasium.envs.box2d.car_racing as cr
+    import pygame
+    env = crear_entorno(cargar_config(), observacion="caracteristicas", render_mode="rgb_array")
+    env.reset(seed=0, options={"centrado": True})
+    b = env.base
+    b.t = 1.0                                                  # sin la animación de zoom del primer segundo
+    vista = b.render()[:350, 75:525]                           # sin la barra de indicadores de abajo
+    # Vista de todo el circuito: el dibujo de la pista de Gymnasium, con otro zoom y sin girar con el coche
+    W, H = 1400, 1100
+    ventana = cr.WINDOW_W, cr.WINDOW_H
+    cr.WINDOW_W, cr.WINDOW_H = W, H                            # para que no recorte lo que cae fuera de 600 x 400
+    xy = np.array([c[2:4] for c in b.track])
+    lo, hi = xy.min(0) - 25, xy.max(0) + 25
+    zoom = min(W / (hi[0] - lo[0]), H / (hi[1] - lo[1]))
+    trans = (W / 2 - (lo[0] + hi[0]) / 2 * zoom, H / 2 - (lo[1] + hi[1]) / 2 * zoom)
+    b.surf = pygame.Surface((W, H))
+    b._render_road(zoom, trans, 0)
+    b.car.draw(b.surf, zoom, trans, 0, False)
+    completo = np.transpose(pygame.surfarray.array3d(pygame.transform.flip(b.surf, False, True)), (1, 0, 2))
+    coche = b.car.hull.position
+    coche = (coche[0] * zoom + trans[0], H - (coche[1] * zoom + trans[1]))
+    cr.WINDOW_W, cr.WINDOW_H = ventana
+    env.close()
+
+    fig, ax = plt.subplots(figsize=(ANCHO * 0.5, ANCHO * 0.5 * H / W))
+    ax.imshow(completo)
+    ax.plot(*coche, "o", ms=9, mfc="none", mec="white", mew=1.5)
+    ax.axis("off")
+    x0, y0, ancho = 0.45, 0.29, 0.30                         # dentro del circuito, donde no hay pista
+    alto = ancho * 350 / 450 * W / H
+    recuadro = ax.inset_axes([x0, y0, ancho, alto])
+    recuadro.imshow(vista)
+    recuadro.set_xticks([])
+    recuadro.set_yticks([])
+    for borde in recuadro.spines.values():
+        borde.set_visible(True)
+        borde.set_color("white")
+        borde.set_linewidth(1.5)
+    ax.annotate("", xy=coche, xytext=(x0 * W, (1 - y0 - alto) * H), arrowprops=dict(
+        arrowstyle="-", color="white", lw=1))
+    guardar_figura(fig, "F1_gymnasium")
+
+
 def F1_entorno() -> None:
     config = cargar_config()
     ini, fin = config["circuito"]["inicio"], config["circuito"]["meta"]
@@ -233,7 +280,7 @@ METRICAS_BARRIDO = (("nota_exito", 100, "Éxito medio (%)\nen el último 20%", 1
 
 
 def F2_bar_qlear() -> None:
-    """Los mapas de calor de scripts/qlearning_barrido.py (mismo estilo y títulos), sin el de episodios hasta el 50 %."""
+    """Los mapas de calor de scripts/qlearning_scripts/qlearning_barrido.py (mismo estilo y títulos), sin el de episodios hasta el 50 %."""
     c = pd.read_csv(R / "metodos/qlearning/barrido/configuraciones.csv")
     paneles = (("nota_exito", "Éxito medio en el último 20%", "{:.0%}"),
                ("nota_retorno", "Retorno medio en el último 20%", "{:.0f}"))
@@ -716,7 +763,7 @@ def _tabla_generalizacion(g: pd.DataFrame, nombre: str) -> None:
 
 
 APARTADOS = {
-    "1_entorno_y_diseno": (F1_circuito, F1_entorno, F2_bar_qlear, F2_bar_dqn_mlp, T1_hiperparametros),
+    "1_entorno_y_diseno": (F1_circuito, F1_gymnasium, F1_entorno, F2_bar_qlear, F2_bar_dqn_mlp, T1_hiperparametros),
     "2_modelo_final": (F3_aprendizaje, F4_politica, F5_test, T2_final, T6_semillas_final),
     "3_mejor_modelo": (F7_test_mejor, F8_final_vs_mejor, F9_recorrido, T4_mejor, T5_semillas),
     "4_generalizacion": (F6_generalizacion, T3_generalizacion),

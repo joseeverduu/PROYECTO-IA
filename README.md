@@ -40,7 +40,13 @@ unos 30 min (Q-learning, DQN-MLP), 55 min (PPO) y 3–3,5 h (DQN, Double DQN).
 ```
 configs/      hiperparámetros: tramo.yaml (entorno, recompensa, semillas de test) y uno por método
 src/          código: envs/ (el tramo como entorno), agents/ (los agentes), evaluacion.py, utils/
-scripts/      entrenar, probar, barrer, generalizar y hacer las figuras (cada uno tiene --help)
+scripts/      un script por tarea, agrupados por carpeta (los que tienen opciones admiten --help)
+  qlearning_scripts/   entrenar, test y barrido de Q-learning
+  dqn_scripts/         entrenar, test y barrido de DQN-MLP, DQN y Double DQN
+  ppo_scripts/         entrenar y test de PPO
+  evaluacion_scripts/  referencias (aleatorio y heurístico) y generalización
+  figuras_scripts/     figuras y tablas de la memoria
+  comprobar_scripts/   comprobaciones del entorno y conducir a mano
 results/
   baselines/        aleatorio y heurístico
   metodos/<método>/ final/, best/ (mejor modelo), barrido/, pilotos/, comprobacion/ (DQN)
@@ -65,57 +71,57 @@ test, `--carpeta` admite comodines (`.../s*`).
 
 **1. Referencias de comparación** (aleatorio y heurístico)
 ```bash
-python scripts/evaluar_baselines.py
+python scripts/evaluacion_scripts/evaluar_baselines.py
 ```
 
 **2. Barridos** (3 semillas por combinación; `--procesos` = entrenamientos a la vez)
 ```bash
-python scripts/qlearning_barrido.py --procesos 10          # rejilla 5x5 de alpha e intervalos
-python scripts/dqn_barrido.py --tanda lr --procesos 10      # DQN-MLP: tasa de aprendizaje
-python scripts/dqn_barrido.py --tanda objetivo --procesos 10   # DQN-MLP: copia de la red objetivo
+python scripts/qlearning_scripts/qlearning_barrido.py --procesos 10          # rejilla 5x5 de alpha e intervalos
+python scripts/dqn_scripts/dqn_barrido.py --tanda lr --procesos 10      # DQN-MLP: tasa de aprendizaje
+python scripts/dqn_scripts/dqn_barrido.py --tanda objetivo --procesos 10   # DQN-MLP: copia de la red objetivo
 ```
 Con `--solo-analizar` se rehacen las tablas y figuras del barrido sin entrenar.
 
 **3. Entrenar el modelo final** (repetir con `--seed 0` a `4`, cambiando también el número final de `--nombre`)
 ```bash
-python scripts/qlearning_train.py --seed 0 --nombre final/a0.05_i5_s0
-python scripts/dqn_train.py --config configs/dqn_mlp.yaml --seed 0 --nombre final/s0
-python scripts/dqn_train.py --config configs/dqn.yaml --seed 0 --nombre final/s0
-python scripts/dqn_train.py --config configs/dqn.yaml --double --seed 0 --nombre final/s0
-python scripts/ppo_train.py --config configs/ppo.yaml --seed 0 --nombre final/s0
+python scripts/qlearning_scripts/qlearning_train.py --seed 0 --nombre final/a0.05_i5_s0
+python scripts/dqn_scripts/dqn_train.py --config configs/dqn_mlp.yaml --seed 0 --nombre final/s0
+python scripts/dqn_scripts/dqn_train.py --config configs/dqn.yaml --seed 0 --nombre final/s0
+python scripts/dqn_scripts/dqn_train.py --config configs/dqn.yaml --double --seed 0 --nombre final/s0
+python scripts/ppo_scripts/ppo_train.py --config configs/ppo.yaml --seed 0 --nombre final/s0
 ```
 
 **4. Entrenar guardando también el mejor modelo** (`--mejor`; misma semilla = mismo entrenamiento.
 En PPO el modelo final ya es el mejor)
 ```bash
-python scripts/qlearning_train.py --seed 0 --mejor --nombre best/s0
-python scripts/dqn_train.py --config configs/dqn_mlp.yaml --seed 0 --mejor --nombre best/s0
-python scripts/dqn_train.py --config configs/dqn.yaml --seed 0 --mejor --nombre best/s0
+python scripts/qlearning_scripts/qlearning_train.py --seed 0 --mejor --nombre best/s0
+python scripts/dqn_scripts/dqn_train.py --config configs/dqn_mlp.yaml --seed 0 --mejor --nombre best/s0
+python scripts/dqn_scripts/dqn_train.py --config configs/dqn.yaml --seed 0 --mejor --nombre best/s0
 ```
 
 **5. Test** (100 episodios con las semillas de test; `--mejor` para el mejor modelo)
 ```bash
-python scripts/qlearning_test.py --carpeta results/metodos/qlearning/final/a0.05_i5_s*
-python scripts/qlearning_test.py --carpeta results/metodos/qlearning/best/s* --mejor
-python scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/final/s*
-python scripts/dqn_test.py --carpeta results/metodos/dqn/best/s* --mejor
-python scripts/ppo_test.py --carpeta results/metodos/ppo/final/s*
+python scripts/qlearning_scripts/qlearning_test.py --carpeta results/metodos/qlearning/final/a0.05_i5_s*
+python scripts/qlearning_scripts/qlearning_test.py --carpeta results/metodos/qlearning/best/s* --mejor
+python scripts/dqn_scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/final/s*
+python scripts/dqn_scripts/dqn_test.py --carpeta results/metodos/dqn/best/s* --mejor
+python scripts/ppo_scripts/ppo_test.py --carpeta results/metodos/ppo/final/s*
 ```
 El resto (DQN final, Double DQN) igual, cambiando la carpeta.
 
 **6. Generalización** (vuelta completa a 50 circuitos nuevos, agentes s0–s2)
 ```bash
-python scripts/generalizacion.py --metodo heuristico
-python scripts/generalizacion.py --metodo qlearning --carpeta results/metodos/qlearning/final/a0.05_i5_s[0-2]
-python scripts/generalizacion.py --metodo dqn_mlp --carpeta results/metodos/dqn_mlp/best/s[0-2] --mejor
-python scripts/generalizacion.py --metodo ppo --carpeta results/metodos/ppo/final/s[0-2]
-python scripts/generalizacion_resumen.py
+python scripts/evaluacion_scripts/generalizacion.py --metodo heuristico
+python scripts/evaluacion_scripts/generalizacion.py --metodo qlearning --carpeta results/metodos/qlearning/final/a0.05_i5_s[0-2]
+python scripts/evaluacion_scripts/generalizacion.py --metodo dqn_mlp --carpeta results/metodos/dqn_mlp/best/s[0-2] --mejor
+python scripts/evaluacion_scripts/generalizacion.py --metodo ppo --carpeta results/metodos/ppo/final/s[0-2]
+python scripts/evaluacion_scripts/generalizacion_resumen.py
 ```
 
 **7. Figuras y tablas de la memoria**
 ```bash
-python scripts/figuras.py            # todas
-python scripts/figuras.py F3 T2      # solo algunas
+python scripts/figuras_scripts/figuras.py            # todas
+python scripts/figuras_scripts/figuras.py F3 T2      # solo algunas
 ```
 La memoria se compila desde `memoria/` con `latexmk -pdf memoria.tex` (hace falta una distribución de
 LaTeX, como MiKTeX): lee las figuras y tablas directamente de `results/figuras/`.
@@ -135,15 +141,15 @@ los comandos de arriba.
 ## Ver conducir a un agente
 
 ```bash
-python scripts/qlearning_test.py --carpeta results/metodos/qlearning/final/a0.05_i5_s4 --ver
-python scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/best/s2 --mejor --ver
-python scripts/dqn_test.py --carpeta results/metodos/dqn/best/s4 --mejor --ver
-python scripts/ppo_test.py --carpeta results/metodos/ppo/final/s3 --ver
-python scripts/generalizacion.py --metodo ppo --carpeta results/metodos/ppo/final/s0 --ver 3   # circuito nuevo n.º 3
-python scripts/conducir_manual.py    # conducir tú mismo el tramo con el teclado
+python scripts/qlearning_scripts/qlearning_test.py --carpeta results/metodos/qlearning/final/a0.05_i5_s4 --ver
+python scripts/dqn_scripts/dqn_test.py --carpeta results/metodos/dqn_mlp/best/s2 --mejor --ver
+python scripts/dqn_scripts/dqn_test.py --carpeta results/metodos/dqn/best/s4 --mejor --ver
+python scripts/ppo_scripts/ppo_test.py --carpeta results/metodos/ppo/final/s3 --ver
+python scripts/evaluacion_scripts/generalizacion.py --metodo ppo --carpeta results/metodos/ppo/final/s0 --ver 3   # circuito nuevo n.º 3
+python scripts/comprobar_scripts/conducir_manual.py    # conducir tú mismo el tramo con el teclado
 ```
 
-Otros scripts de apoyo: `ver_circuitos.py` (elegir el circuito y el tramo), `ver_salidas.py` y
+Otros scripts de apoyo, en `scripts/comprobar_scripts/`: `ver_circuitos.py` (elegir el circuito y el tramo), `ver_salidas.py` y
 `ver_dispersion.py` (variación de la salida), `probar_wrapper.py`, `probar_epsilon.py` y
 `medir_velocidad.py` (comprobaciones del entorno).
 

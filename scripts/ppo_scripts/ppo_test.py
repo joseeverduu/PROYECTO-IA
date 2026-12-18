@@ -5,9 +5,9 @@ Para cada carpeta creada por ppo_train.py carga la red y la configuración, jueg
 probable, y guarda test_episodios.csv y test_resumen.json. Con VARIAS carpetas (distintas semillas de
 entrenamiento) guarda además el resultado del método: test_semillas.csv y test_resumen_semillas.json.
 
-Uso:  python scripts/ppo_test.py --carpeta results/metodos/ppo/final/s0
-      python scripts/ppo_test.py --carpeta "results/metodos/ppo/final/s*"             (todas las semillas)
-      python scripts/ppo_test.py --carpeta results/metodos/ppo/final/s0 --ver --validacion   (verlo conducir)
+Uso:  python scripts/ppo_scripts/ppo_test.py --carpeta results/metodos/ppo/final/s0
+      python scripts/ppo_scripts/ppo_test.py --carpeta "results/metodos/ppo/final/s*"             (todas las semillas)
+      python scripts/ppo_scripts/ppo_test.py --carpeta results/metodos/ppo/final/s0 --ver --validacion   (verlo conducir)
 """
 import argparse
 import glob
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.agents.ppo import PPO  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
 from src.evaluacion import guardar, guardar_resumen_metodo, imprimir, resumir  # noqa: E402

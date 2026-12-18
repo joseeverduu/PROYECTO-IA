@@ -17,8 +17,8 @@ y los avisos de salida de pista. El episodio acaba al llegar a la meta M (como e
 solo cuenta con al menos el 90 % de las casillas del tramo pisadas). Aquí NO se aplica todavía
 nuestra recompensa ni el fin por estar 1,5 s fuera: eso llega con el wrapper de la fase 1.
 
-Uso:  python scripts/conducir_manual.py                                  (tramo de configs/tramo.yaml)
-      python scripts/conducir_manual.py --seed 7 --inicio 0 --meta 60    (otro tramo, sin tocar el YAML)
+Uso:  python scripts/comprobar_scripts/conducir_manual.py                                  (tramo de configs/tramo.yaml)
+      python scripts/comprobar_scripts/conducir_manual.py --seed 7 --inicio 0 --meta 60    (otro tramo, sin tocar el YAML)
 """
 import argparse
 
@@ -149,4 +149,4 @@ def main() -> None:
 if __name__ == "__main__":
     main()
 
-#python scripts\conducir_manual.py --inicio 105 --meta 207
+# python scripts\comprobar_scripts\conducir_manual.py --inicio 105 --meta 207

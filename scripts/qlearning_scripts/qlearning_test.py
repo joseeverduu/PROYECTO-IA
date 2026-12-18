@@ -10,9 +10,9 @@ que las contiene, el resultado del MÉTODO (media ± desviación entre semillas,
     test_semillas.csv           una fila por semilla de entrenamiento
     test_resumen_semillas.json  media ± desviación entre semillas, y el coste de entrenamiento
 
-Uso:  python scripts/qlearning_test.py --carpeta results/metodos/qlearning/final/a0.05_i5_s0
-      python scripts/qlearning_test.py --carpeta "results/metodos/qlearning/final/a0.05_i5_s*"   (las 5 semillas)
-      python scripts/qlearning_test.py --carpeta results/metodos/qlearning/final/a0.05_i5_s0 --ver --validacion
+Uso:  python scripts/qlearning_scripts/qlearning_test.py --carpeta results/metodos/qlearning/final/a0.05_i5_s0
+      python scripts/qlearning_scripts/qlearning_test.py --carpeta "results/metodos/qlearning/final/a0.05_i5_s*"   (las 5 semillas)
+      python scripts/qlearning_scripts/qlearning_test.py --carpeta results/metodos/qlearning/final/a0.05_i5_s0 --ver --validacion
 """
 import argparse
 import glob
@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.agents.qlearning_discreto import QLearningD  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
 from src.evaluacion import guardar, imprimir, resumir, resumir_semillas  # noqa: E402
@@ -141,4 +141,4 @@ def main() -> None:
 if __name__ == "__main__":
     main()
 
-# scripts\qlearning_test.py --carpeta results\metodos\qlearning\final\a0.05_i5_s2 --ver --episodios 1
+# python scripts\qlearning_scripts\qlearning_test.py --carpeta results\metodos\qlearning\final\a0.05_i5_s2 --ver --episodios 1

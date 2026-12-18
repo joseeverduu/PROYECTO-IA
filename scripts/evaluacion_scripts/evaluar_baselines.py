@@ -2,13 +2,13 @@
 
 Guarda en results/baselines/ un CSV por agente (una fila por episodio) y un JSON con el resumen.
 
-Uso:  python scripts/evaluar_baselines.py
+Uso:  python scripts/evaluacion_scripts/evaluar_baselines.py
 """
 import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.agents.aleatorio import AgenteAleatorio  # noqa: E402
 from src.agents.heuristico import ControladorHeuristico  # noqa: E402
 from src.envs.tramo_wrapper import cargar_config, crear_entorno  # noqa: E402
