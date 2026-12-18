@@ -306,7 +306,9 @@ entrenamiento. Al ver los resultados, y por recomendación del profesor, añadim
 el mejor modelo de cada semilla, el del momento con mayor éxito medio en 5 tests en línea seguidos (con las
 semillas de validación, nunca con las de test; si hay empate, el de mayor retorno). Lo declaramos así porque
 este criterio se añadió después. Para la generalización, los agentes de las semillas 0--2 recorren la vuelta
-completa de los 50 circuitos nuevos.
+completa de los 50 circuitos nuevos. Double DQN solo se evalúa con el modelo final: como se comportó casi
+igual que DQN, no repetimos con él el mejor modelo ni la generalización, que habrían supuesto otros 5
+entrenamientos de más de 3 horas.
 
 
 % ===================================================================================== 5
@@ -454,14 +456,16 @@ conducir suave, y cuánto zigzaguea depende de la semilla.
 
 \textbf{Q-learning} es seguro pero lento, tanto en aprender como en recorrer el tramo. \textbf{Double DQN} se
 comporta casi igual que DQN (63 frente a 65~\% de éxito) y tampoco sobreestima menos; por eso no estudiamos
-su mejor momento, ya que esperamos algo muy parecido.
+su mejor momento, ya que esperamos algo muy parecido. Una posible explicación, que no hemos comprobado, es
+que la red que aprende y la congelada se parecen demasiado, porque se copian cada 5.000 pasos: sus errores no
+son independientes, así que separar quién elige y quién evalúa apenas cambia el objetivo.
 
 \textbf{Limitaciones.} PPO no lo barrimos: probamos con los valores de la bibliografía y obtuvimos un 100~\%
-de éxito. Con DQN tampoco hubo barrido, por su coste (más de 3~h por entrenamiento), pero sí una pequeña
-comprobación con una sola semilla (figura~\ref{fig:sensibilidad}): nuestra tasa de aprendizaje resultó ser un
-punto medio entre aprender rápido y no empeorar al final del entrenamiento. Nos faltó un barrido completo de
-DQN, con varias semillas, para intentar corregir con los hiperparámetros (por ejemplo, cada cuánto se copia la
-red) la caída del final del entrenamiento. Por último, todo el trabajo usa 5 semillas y un único tramo.
+de éxito. Con DQN, por su coste (más de 3~h por entrenamiento), solo hicimos una pequeña
+comprobación con una sola semilla (figura~\ref{fig:sensibilidad}): nuestra tasa de aprendizaje resultó ser
+un punto medio entre aprender rápido y no empeorar al final del entrenamiento. Nos faltó un barrido completo,
+con varias semillas, para intentar corregir con los hiperparámetros (por ejemplo, cada cuánto se copia la
+red) esa caída del final. Por último, todo el trabajo usa 5 semillas y un único tramo.
 
 % ===================================================================================== 7
 \section{Conclusiones}
@@ -486,7 +490,8 @@ de esta memoria, a partir de un borrador propio, y para pasarla a \LaTeX.
 
 % ===================================================================================== REFERENCIAS
 % No cuentan en las 6 páginas. Las marcadas COMPROBAR se escribieron de memoria: verifícalas.
-\begin{thebibliography}{99}
+{\small\setlength{\parskip}{0pt}
+\begin{thebibliography}{99}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
 \bibitem{sutton2018} R.~S. Sutton y A.~G. Barto. \emph{Reinforcement Learning: An Introduction}, 2.ª ed. MIT Press, 2018.
 \bibitem{watkins1992} C.~J. Watkins y P.~Dayan. Q-learning. \emph{Machine Learning}, 8:279--292, 1992.
 \bibitem{mnih2015} V.~Mnih et al. Human-level control through deep reinforcement learning. \emph{Nature}, 518:529--533, 2015.
@@ -496,6 +501,7 @@ de esta memoria, a partir de un borrador propio, y para pasarla a \LaTeX.
 \bibitem{huang2022cleanrl} S.~Huang et al. CleanRL: high-quality single-file implementations of deep reinforcement learning algorithms. \emph{JMLR}, 23(274):1--18, 2022. % COMPROBAR
 \bibitem{towers2024gymnasium} M.~Towers et al. Gymnasium: a standard interface for reinforcement learning environments. arXiv:2407.17032, 2024. % COMPROBAR
 \end{thebibliography}
+}
 
 % ===================================================================================== ANEXOS
 \clearpage
